@@ -34,6 +34,7 @@ try {
     type: 'module',
     dependencies: {...host, [charts]: 'file:' + resolve(archive), [native]: nativeArchive ? 'file:' + resolve(nativeArchive) : nativeVersion},
     devDependencies: compiler,
+    overrides: {'react-server-dom-webpack': '$react-server-dom-webpack'},
   });
   writeJson('tsconfig.json', {
     compilerOptions: {
