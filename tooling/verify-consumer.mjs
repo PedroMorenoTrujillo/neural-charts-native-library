@@ -22,9 +22,10 @@ try {
         return [name, version];
       }),
   );
-  // Expo's optional web peer must follow its tested React version rather than
-  // pulling the newest react-dom patch into this clean native consumer.
+  // Expo's optional web peers must use the React patch from its native template.
+  // npm may otherwise select a newer, incompatible patch for a fresh consumer.
   host['react-dom'] = manifest.devDependencies.react;
+  host['react-server-dom-webpack'] = manifest.devDependencies.react;
   const compiler = {'@angular/compiler-cli': angularVersion ?? manifest.devDependencies['@angular/compiler-cli'],
     typescript: manifest.devDependencies.typescript};
   writeJson('package.json', {
