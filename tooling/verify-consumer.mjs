@@ -10,7 +10,7 @@ assert(archive, 'Usage: node tooling/verify-consumer.mjs CHARTS_ARCHIVE [NATIVE_
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const charts = manifest.name;
 const native = '@neural-ui/native';
-const nativeVersion = '0.1.0-beta.15';
+const nativeVersion = '0.1.0-beta.16';
 const root = mkdtempSync(join(tmpdir(), 'neural-charts-consumer-'));
 const writeJson = (name, value) => writeFileSync(join(root, name), JSON.stringify(value, null, 2) + '\n');
 try {
@@ -22,9 +22,10 @@ try {
         return [name, version];
       }),
   );
-  // Expo's optional web peer must follow its tested React version rather than
-  // pulling the newest react-dom patch into this clean native consumer.
+  // Expo's optional web peers must use the React patch from its native template.
+  // npm may otherwise select a newer, incompatible patch for a fresh consumer.
   host['react-dom'] = manifest.devDependencies.react;
+  host['react-server-dom-webpack'] = manifest.devDependencies.react;
   const compiler = {'@angular/compiler-cli': angularVersion ?? manifest.devDependencies['@angular/compiler-cli'],
     typescript: manifest.devDependencies.typescript};
   writeJson('package.json', {
@@ -33,6 +34,7 @@ try {
     type: 'module',
     dependencies: {...host, [charts]: 'file:' + resolve(archive), [native]: nativeArchive ? 'file:' + resolve(nativeArchive) : nativeVersion},
     devDependencies: compiler,
+    overrides: {'react-server-dom-webpack': '$react-server-dom-webpack'},
   });
   writeJson('tsconfig.json', {
     compilerOptions: {
@@ -48,9 +50,12 @@ try {
   });
   copyFileSync(new URL('../test/consumer/chart-screen.ts', import.meta.url), join(root, 'chart-screen.ts'));
   execFileSync('npm', ['install', '--ignore-scripts', '--no-legacy-peer-deps',
-    '--no-force', '--no-audit', '--no-fund'], {cwd: root, stdio: 'inherit', timeout: 240_000});
+    '--no-force', '--strict-peer-deps', '--no-audit', '--no-fund'], {cwd: root, stdio: 'inherit', timeout: 240_000});
 
   const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
+  const expoCore = Object.entries(lock.packages).filter(([location]) => location.endsWith('/node_modules/expo-modules-core') || location === 'node_modules/expo-modules-core');
+  assert.equal(expoCore.length, 1, 'Expected exactly one Expo modules core installation');
+  console.log('Expo modules core:', expoCore[0][1].version);
   for (const [name, version] of Object.entries({...host, [charts]: manifest.version, [native]: nativeVersion})) {
     assert.equal(lock.packages['node_modules/' + name]?.version, version, name);
     for (const [location, entry] of Object.entries(lock.packages)) {
