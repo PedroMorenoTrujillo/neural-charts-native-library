@@ -1,5 +1,5 @@
 import type {PlanMixedRangeSpec} from './plan.js';
-import type {NativeFinancialFamily,NativeFinancialIndicator} from '../library/financial-families.js';
+import type {NativeFinancialFamily,NativeFinancialIndicator,NativeFinancialPrice} from '../library/financial-families.js';
 import type {NativeGroupedStackLayoutOptions,NativeMixedAxesOptions,NativeMixedFormatOptions} from './composition-options.js';
 export type {NativeStackGroup,NativeGroupedStackLayoutOptions,NativeMixedAxesOptions,NativeMixedFormatOptions} from './composition-options.js';
 import type {NativeFanData,NativeRegressionData} from './uncertainty-data.js';
@@ -82,7 +82,8 @@ export interface NativeRadialBarLayoutOptions extends NativeUnstackedLayoutOptio
 export type NativeFinancialData=DataDefinition<import('./plan.js').NativeFinancialPlanSpec>;
 export type NativeCandlestickData=Extract<NativeFinancialData,{type:'candlestick'}>;
 export type NativeOhlcData=Extract<NativeFinancialData,{type:'ohlc'}>;
-export type NativeFinancialPriceData<F extends import('../library/financial-families.js').NativeFinancialPrice=import('../library/financial-families.js').NativeFinancialPrice>=Extract<NativeFinancialData,{type:F}>;
+export type NativeFinancialPriceData<F extends NativeFinancialPrice=NativeFinancialPrice>=Extract<NativeFinancialData,{type:F}>;
+export type NativeVolumeByPriceData=Extract<NativeFinancialData,{type:'vbp'}>;
 export type NativeFinancialIndicatorData<F extends NativeFinancialIndicator=NativeFinancialIndicator>=DataDefinition<import('./plan.js').NativeFinancialIndicatorPlan<F>>;
 
 export type NativeChartData = NativeFanData|NativeRegressionData|NativeFlameData|NativeViolinData|NativeDendrogramData|NativeParallelData|NativeWindRoseData|NativeRadialBarData| NativeHeatmapData|NativeVennData|NativeWordCloudData|NativePictorialData|NativeTilemapData|NativeContourData|NativeDependencyWheelData|NativeChordData|NativeArcDiagramData|NativeBulletData|NativeVariwideData|NativeXRangeData|NativeTimelineData|NativeGanttData|NativeSankeyData|NativePackedBubbleData|NativeSunburstData|NativeVariablePieData|NativeItemData|NativeLollipopData|NativeDumbbellData|NativeBoxplotData|NativeErrorbarData| DataDefinition<Exclude<PlanSpec,{family:'fan'|'regression'|'flame'|'violin'|'dendrogram'|'parallel'|'windrose'|'radialbar'|'heatmap'|'venn'|'wordcloud'|'pictorial'|'tilemap'|'contour'|'dependencywheel'|'arcdiagram'|'chord'|'bullet'|'variwide'|'xrange'|'timeline'|'sankey'|'packedbubble'|'sunburst'|'variablepie'|'item'|'lollipop'|'dumbbell'|'boxplot'|'errorbar'|'funnel'|'pyramid'|'treemap'|'waterfall'}>>|NativeFunnelData|NativePyramidData|NativeTreemapData|NativeWaterfallData;
@@ -194,12 +195,12 @@ export interface NativeItemLayoutOptions {readonly columns?:number;readonly minR
 export type NativeLayoutOptions=NativeStackedLayoutOptions|NativeUnstackedLayoutOptions;
 export type NativeNumericWindow=readonly[number,number];
 export interface NativeCategoryWindow {readonly firstId:string;readonly lastId:string;}
-export type NativeViewportValue<F extends ChartFamily=ChartFamily>=F extends 'variwide'?Readonly<{y?:NativeNumericWindow}>:F extends 'flame'|'xrange'|'timeline'|'gantt'?Readonly<{x?:NativeNumericWindow}>:F extends 'pareto'?Readonly<{x?:NativeCategoryWindow}>:F extends 'column'|'bar'
+export type NativeViewportValue<F extends ChartFamily=ChartFamily>=F extends 'variwide'|'vbp'?Readonly<{y?:NativeNumericWindow}>:F extends 'flame'|'xrange'|'timeline'|'gantt'?Readonly<{x?:NativeNumericWindow}>:F extends 'pareto'?Readonly<{x?:NativeCategoryWindow}>:F extends 'column'|'bar'
   ? Readonly<{x?:NativeCategoryWindow;y?:NativeNumericWindow}>
   : F extends 'contour'|'vector'|'windbarb'|'networkgraph'|'packedbubble'|'treegraph'|'organization'|'polygon'|'bubble'|'scatter'?Readonly<{x?:NativeNumericWindow;y?:NativeNumericWindow}>:PlanViewportValue;
 export interface NativeViewportOptions<F extends ChartFamily=ChartFamily> {
   /** Data axes; horizontal bars map category X to the physical vertical axis. */
-  readonly axes?:F extends 'variwide'?'y':F extends 'packedbubble'|'sankey'?'xy':F extends 'flame'|'xrange'|'timeline'|'gantt'|'pareto'?'x':'x'|'y'|'xy';
+  readonly axes?:F extends 'variwide'|'vbp'?'y':F extends 'packedbubble'|'sankey'?'xy':F extends 'flame'|'xrange'|'timeline'|'gantt'|'pareto'?'x':'x'|'y'|'xy';
   readonly pinch?:boolean;
   /** Two-finger pan leaves one-finger point exploration available. */
   readonly pan?:boolean;

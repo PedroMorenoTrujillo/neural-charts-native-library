@@ -240,6 +240,7 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
   }
   if(family==='timeline'&&options.axes?.y!==undefined)return invalid('options.axes.y','Timeline has no Y data axis; lane labels are derived from its series.');
   if(family==='timeline'&&options.axes?.grid!==undefined)return invalid('options.axes.grid','Timeline has no numeric grid.');
+  if(family==='vbp'&&options.viewport&&(options.viewport.axes!==undefined&&options.viewport.axes!=='y'||options.viewport.initial!==undefined&&Object.hasOwn(options.viewport.initial,'x')))return invalid('options.viewport','Volume by Price zooms along the numeric volume axis only.');
   if(family==='variwide'&&options.viewport&&(options.viewport.axes!==undefined&&options.viewport.axes!=='y'||options.viewport.initial!==undefined&&Object.hasOwn(options.viewport.initial,'x')))return invalid('options.viewport','Variwide supports numeric Y zoom only; weighted X zoom is unavailable.');
   if((family==='flame'||family==='xrange'||family==='timeline'||family==='gantt')&&options.viewport&&(options.viewport.axes!==undefined&&options.viewport.axes!=='x'||options.viewport.initial!==undefined&&Object.hasOwn(options.viewport.initial,'y')))return invalid('options.viewport','Temporal charts support a numeric or UTC X viewport only.');
   if((family==='xrange'||family==='timeline'||family==='gantt')&&options.axes?.y?.referenceLines!==undefined)return invalid('options.axes.y.referenceLines','Temporal charts support X reference lines only.');

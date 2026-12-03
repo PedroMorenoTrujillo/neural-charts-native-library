@@ -34,7 +34,7 @@ type NativePricePlan = {[F in NativeFinancialPrice]: BaseFinancialPlan & Readonl
   family:F;
   parameters?:F extends 'renko'|'pointandfigure' ? PlanFinancialSpec['parameters'] : never;
 }>}[NativeFinancialPrice];
-export type NativeFinancialPlanSpec = NativeFinancialIndicatorPlan | NativePricePlan;
+export type NativeFinancialPlanSpec = NativeFinancialIndicatorPlan | NativePricePlan | (BaseFinancialPlan & Readonly<{family:'vbp';parameters?:Pick<NonNullable<PlanFinancialSpec['parameters']>,'period'>}>);
 export type PlanSpec=Extract<CorePlanSpec,{family:ChartFamily}>|NativeFinancialPlanSpec;
 export type {PlanRelationshipSpec,PlanRelationshipNode,PlanRelationshipLink,PlanRelationshipMetadata} from '@neural-charts/core/plan';
 import {ownScene} from '../library/scene.js';
@@ -53,6 +53,7 @@ export type NativePlanningResult =
   | Extract<PlanResult,{status:'invalid'}>;
 
 /** Serialization only: domains, ticks, gaps and projection remain in the shared Core. */
+import {layoutFinancialFlags} from './financial-flag-layout.js';
 import {clipFinancialSeries,financialObservations} from './financial-render-plan.js';
 
 function commandText(command: PlanCommand): string {
@@ -100,7 +101,7 @@ export function planNativeChart(spec: PlanSpec, options: PlanOptions): NativePla
   const axes:unknown=Object.getOwnPropertyDescriptor(spec,'axes')?.value;
   const sourceX:unknown=axes&&typeof axes==='object'?Object.getOwnPropertyDescriptor(axes,'x')?.value:undefined;
   const timeAxis=!!sourceX&&typeof sourceX==='object'&&Object.getOwnPropertyDescriptor(sourceX,'type')?.value==='time';
-  const frame={...sourceFrame,labels:nativeLogAxisLabels(nativeTimeAxisLabels(sourceFrame.labels,viewport,timeAxis&&!isNativeFinancialOrdinal(sourceFrame.family)),options.scales?.x?.type==='log'),grid:nativeLogAxisLabels(sourceFrame.grid,options.scales?.y?.type==='log')},family=frame.family;
+  const frame={...sourceFrame,labels:nativeLogAxisLabels(nativeTimeAxisLabels(sourceFrame.labels,viewport,timeAxis&&!isNativeFinancialOrdinal(sourceFrame.family)&&sourceFrame.family!=='vbp'),options.scales?.x?.type==='log'),grid:nativeLogAxisLabels(sourceFrame.grid,options.scales?.y?.type==='log')},family=frame.family;
   if(!isChartFamily(family))return {status:'invalid',diagnostic:{code:'INVALID_CONFIG',reason:'UNSUPPORTED_NATIVE_FAMILY',path:'frame.family',message:'This chart family is not supported by the native renderer.'}};
   try{
     const pathBudget={remaining:2000000};
@@ -120,15 +121,16 @@ export function planNativeChart(spec: PlanSpec, options: PlanOptions): NativePla
     }
     const financial=isNativeFinancialFamily(family);
     const indicator=isNativeFinancialIndicator(family);
-    const sourceObservations=financial?financialObservations(frame.observations,isNativeFinancialOrdinal(family)):frame.observations;
     const plot=financial?viewport?.plot:undefined;
+    const flagLayout=spec.family==='flags'&&plot?layoutFinancialFlags(spec,frame.series,frame.observations,plot):undefined;
+    const sourceObservations=flagLayout?.observations??(financial?financialObservations(frame.observations,isNativeFinancialOrdinal(family)):frame.observations);
     const seriesById=new Map<string,Set<string>>();
     if(plot)for(const point of sourceObservations){
       const points=seriesById.get(point.id.seriesId)??new Set<string>();
       points.add(point.id.pointId);
       seriesById.set(point.id.seriesId,points);
     }
-    const sourceSeries=plot?frame.series.map(series=>clipFinancialSeries(series,plot,seriesById.get(series.id)??new Set<string>(),family==='pointandfigure')):frame.series;
+    const sourceSeries=flagLayout?.series??(plot?frame.series.map(series=>clipFinancialSeries(series,plot,seriesById.get(series.id)??new Set<string>(),family==='pointandfigure')):frame.series);
     const wordcloudFrame=frame.family==='wordcloud'?frame as PlanWordCloudFrame:undefined;
     const wordcloud=wordcloudFrame?{status:'ready' as const,fontKey:options.wordcloudText?.fontKey??'',data:wordcloudFrame.wordcloudData,layout:wordcloudFrame.wordcloudLayout}:undefined;
     if(!hasNativeHitRoles(sourceObservations,family))throw Error('Unsupported native hit geometry');
@@ -145,7 +147,7 @@ export function planNativeChart(spec: PlanSpec, options: PlanOptions): NativePla
     const fills=new Map(paint?.series.map(series=>[series.id,series.fillPath]));
     const pictorial=pictorialFrame&&paint?{backgroundPath:paint.backgroundPath,glyphs:pictorialFrame.pictorialGlyphs.map(({backgroundCommands,...glyph})=>glyph),data:pictorialFrame.pictorialData,layout:pictorialFrame.pictorialLayout}:undefined;
     const observations=family==='heatmap'?sourceObservations.map(p=>({...p,...(p.heatmap?{heatmap:{...p.heatmap,...(p.heatmap.color.type==='class'?{classLabel:classes.get(p.heatmap.color.classId)}:{})}}:{})})):family==='tilemap'?sourceObservations.map(p=>({...p,...(p.tilemap?{tilemap:{...p.tilemap,...(p.tilemap.color.type==='class'?{classLabel:classes.get(p.tilemap.color.classId)}:{})}}:{})})):['xrange','timeline'].includes(family)?sourceObservations.map(({group,...point})=>point):sourceObservations;
-    const scene=ownScene({...frame,...((indicator||family==='pointandfigure')&&plot?{clip:plot}:{}),...(spec.family==='bullet'?{automaticBulletBands:(spec.bands??[]).filter(band=>band.color===undefined).map(band=>band.id)}:{}),...(family==='flame'?{annotations:flameNativeLabels(frame)}:{}),parallel:parallelFrame?{coordinates:parallelFrame.coordinates,axes:parallelFrame.axes,path:parallelFrame.commands.map(commandText).join('')}:undefined,family,schema:'nc-native-scene/0',observations,...(heatmap?{heatmap,...(!heatmap.layout.rows.length||!heatmap.layout.columns.length?{labels:[],yLabels:[]}:{} )}:{}),...(family==='venn'?{venn:{data:frame.vennData!,layout:frame.vennLayout!}}:{}),...(wordcloud?{wordcloud}:{}),...(pictorial?{pictorial}:{}),...(tilemap?{tilemap}:{}),...(['sankey','treegraph','organization','networkgraph','packedbubble'].includes(frame.family)&&viewport?{clip:viewport.plot}:{}),...(frame.polarGrid?{polarGrid:{...frame.polarGrid,rings:frame.polarGrid.rings.map(({commands,...ring})=>({...ring,...(frame.family==='windrose'&&Object.getOwnPropertyDescriptor(spec,'stacking')?.value==='percent'?{label:ring.label+'%'}:{}),...(commands?{path:commands.map(commandText).join('')}:{})}))}}:{}),...(frame.family==='waterfall'?{points:frame.observations.map(point=>({...point.id,color:point.color}))}:{}),series:sourceSeries.map((series,index)=>({
+    const scene=ownScene({...frame,...(flagLayout?{annotations:flagLayout.labels}:{}),...((indicator||family==='pointandfigure')&&plot?{clip:plot}:{}),...(spec.family==='bullet'?{automaticBulletBands:(spec.bands??[]).filter(band=>band.color===undefined).map(band=>band.id)}:{}),...(family==='flame'?{annotations:flameNativeLabels(frame)}:{}),parallel:parallelFrame?{coordinates:parallelFrame.coordinates,axes:parallelFrame.axes,path:parallelFrame.commands.map(commandText).join('')}:undefined,family,schema:'nc-native-scene/0',observations,...(heatmap?{heatmap,...(!heatmap.layout.rows.length||!heatmap.layout.columns.length?{labels:[],yLabels:[]}:{} )}:{}),...(family==='venn'?{venn:{data:frame.vennData!,layout:frame.vennLayout!}}:{}),...(wordcloud?{wordcloud}:{}),...(pictorial?{pictorial}:{}),...(tilemap?{tilemap}:{}),...(['sankey','treegraph','organization','networkgraph','packedbubble'].includes(frame.family)&&viewport?{clip:viewport.plot}:{}),...(frame.polarGrid?{polarGrid:{...frame.polarGrid,rings:frame.polarGrid.rings.map(({commands,...ring})=>({...ring,...(frame.family==='windrose'&&Object.getOwnPropertyDescriptor(spec,'stacking')?.value==='percent'?{label:ring.label+'%'}:{}),...(commands?{path:commands.map(commandText).join('')}:{})}))}}:{}),...(frame.family==='waterfall'?{points:frame.observations.map(point=>({...point.id,color:point.color}))}:{}),series:sourceSeries.map((series,index)=>({
       id:series.id,name:series.name,color:series.color,...(wordcloudFrame?{textGlyphs:wordcloudFrame.series.find(item=>item.id===series.id)?.textGlyphs??[]}:{}),...(series.cells?{cells:series.cells}:{}),
       ...seriesPaths(series,index,pathBudget,family==='pictorial'?fills.get(series.id)??'':undefined),
       ...(series.bars?{bars:series.bars}:{}),

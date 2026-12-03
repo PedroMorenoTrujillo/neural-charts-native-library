@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {financialFamilies, planChart} from '@neural-charts/core/plan';
 import {NativeChartSession} from '../dist/library/index.js';
-import {isNativeFinancialIndicator} from '../dist/library/financial-families.js';
+import {isNativeFinancialIndicator, nativeFinancialFamilies} from '../dist/library/financial-families.js';
 import {ownScene, sceneSvg} from '../dist/library/scene.js';
 import {planChartData} from '../dist/native/data-planning.js';
 import {directionalDetails, observationValue} from '../dist/native/observation-format.js';
+import {viewportCanvas} from '../dist/native/viewport-gestures.js';
 import {createDataChartHarness} from './data-chart-harness.mjs';
 
 const start = Date.UTC(2026, 0, 1);
@@ -19,6 +20,10 @@ const prices = Array.from({length:160}, (_, i) => {
 function fixture(type) {
   return {type, axes:{x:{type:'time'},y:{type:'linear'}},series:[{id:'p',name:'Prices',data:prices}]};
 }
+
+test('Native recognizes each financial family published by Core 0.1.7', () => {
+  assert.deepEqual([...nativeFinancialFamilies].sort(), [...financialFamilies].sort());
+});
 
 for (const family of financialFamilies.filter(isNativeFinancialIndicator)) {
   test(`${family} keeps Core indicator components and geometry through Native and its X viewport`, () => {
@@ -98,3 +103,52 @@ for (const family of ['hlc', 'heikinashi', 'hollowcandlestick', 'renko', 'pointa
     }
   });
 }
+
+test('Volume by Price shows Core volume bins and zooms horizontally on its numeric data axis', t => {
+  const data = {...fixture('vbp'),parameters:{period:8}};
+  const {type,...definition} = data;
+  const core = planChart({...definition,family:type,title:'Chart'},size);
+  const native = planChartData(data,[],size,{});
+  assert.equal(core.status,'ok');
+  assert.equal(native.status,'ok',JSON.stringify(native.diagnostic));
+  assert.deepEqual(native.scene.yLabels,core.frame.yLabels);
+  assert.equal(native.scene.observations.reduce((total, point) => total + point.value, 0), prices.reduce((total, point) => total + point.volume, 0));
+  const harness = createDataChartHarness(data,{viewport:{}});
+  t.after(harness.destroy);
+  assert.equal(harness.chart.diagnostic(),null);
+  const viewport = harness.chart.viewportState();
+  assert.equal(viewport.axes,'y');
+  const motion = viewportCanvas(harness.chart.scene(),{model:viewport},size);
+  assert.equal(motion.horizontal,true);
+  assert.equal(motion.vertical,false);
+  assert.equal(harness.chart.setViewport({y:[0,10000]}),true);
+  const scene = harness.chart.scene();
+  const bar = scene.series[0].bars.find(item => item.width>0 && item.pointId);
+  assert.ok(bar);
+  const session = new NativeChartSession(scene,{request:()=>1,cancel:()=>{}},{allowed:()=>false,selection:()=>{}},()=>{});
+  session.tap(bar.x+bar.width/2,bar.y+bar.height/2);
+  assert.deepEqual(session.snapshot.selected,{seriesId:'p',pointId:bar.pointId});
+});
+
+test('Flags fit their badge and hit region while preserving source text and price anchors', () => {
+  const data = fixture('flags');
+  data.series[0].data = prices.slice(0,40).map((price,i) => ({...price,title:`Event ${i+1}`,text:`Original note ${i+1}`}));
+  const native = planChartData(data,[],{width:240,height:160},{});
+  assert.equal(native.status,'ok',JSON.stringify(native.diagnostic));
+  const {scene} = native, badges = scene.annotations;
+  assert.equal(scene.observations.length,40);
+  assert.ok(badges.length>1&&badges.length<40);
+  for (const [i,a] of badges.entries()) {
+    assert.ok(a.x-a.box.width/2>=0&&a.x+a.box.width/2<=scene.width);
+    assert.ok(a.y-a.box.height/2>=0&&a.y+a.box.height/2<=scene.height);
+    assert.ok(badges.slice(0,i).every(b => Math.abs(a.x-b.x)>=(a.box.width+b.box.width)/2
+      || Math.abs(a.y-b.y)>=(a.box.height+b.box.height)/2));
+  }
+  const bar = scene.series[0].bars[0];
+  const session = new NativeChartSession(scene,{request:()=>1,cancel:()=>{}},{allowed:()=>false,selection:()=>{}},()=>{});
+  session.tap(bar.x+bar.width/2,bar.y+bar.height/2);
+  assert.deepEqual(session.snapshot.selected,{seriesId:'p',pointId:bar.pointId});
+  const point = scene.observations.find(point => point.id.pointId===bar.pointId);
+  assert.equal(point.value,prices[Number(bar.pointId)].close);
+  assert.ok(directionalDetails(point,String,'en','','flags').includes(`Original note ${Number(bar.pointId)+1}`));
+});

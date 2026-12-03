@@ -3,7 +3,7 @@ import {controlAccessibilityState} from './control-accessibility.js';
 import {parallelLabels} from './parallel-labels.js';
 import {CHART_TOOLTIP_MOTION_FACTORY} from './tooltip-motion.js';
 import {tooltipOccupancy} from './tooltip-occupancy.js';
-import {chartCapabilities} from '../library/chart-capabilities.js';
+import {isHorizontalBarFamily,chartCapabilities} from '../library/chart-capabilities.js';
 import {forcedLabelLimit,nativeValueLabels} from './value-labels.js';
 import type {NativeLabelLayout} from './data-options.js';
 import {LabelHalo} from './label-halo.js';
@@ -415,7 +415,7 @@ export class NativeChart {
   });
   protected readonly barLabels=computed(()=>barCategoryLabels(this.ownedScene()));
   protected readonly temporalYAxis=computed(()=>this.scene().family==='flame'||this.scene().family==='xrange'||this.scene().family==='timeline'||this.scene().family==='gantt');
-  protected readonly horizontalBars=computed(()=>this.scene().family==='bar'||this.scene().family==='bullet'&&this.scene().bulletOrientation==='horizontal');
+  protected readonly horizontalBars=computed(()=>isHorizontalBarFamily(this.scene().family)||this.scene().family==='bullet'&&this.scene().bulletOrientation==='horizontal');
   protected readonly categoryYAxis=computed(()=>this.horizontalBars()||this.temporalYAxis()||this.scene().family==='heatmap');
   protected readonly valueAxisWidth=computed(()=>{
     const scale=Math.max(1,this.accessibility.fontScale());
@@ -468,7 +468,7 @@ export class NativeChart {
   });
   protected readonly activeSectorDrawing=computed(()=>sectorSelectionOutline(this.state().active?.hit,this.viewport()??{width:this.scene().width,height:this.boundedHeight()},this.transform(),this.dark()?'#F2F6FC':'#172438'));
   protected readonly activeTile=computed(()=>{const id=this.state().active?.id;if(this.scene().family==='wordcloud')return id?this.ownedScene().series.find(s=>s.id===id.seriesId)?.textGlyphs?.find(word=>word.pointId===id.pointId)?.bounds:undefined;if(this.scene().family!=='treemap')return undefined;return id?this.ownedScene().series.find(s=>s.id===id.seriesId)?.bars?.find(rect=>rect.pointId===id.pointId):undefined;});
-  protected readonly tileLabels=computed(()=>{const scene=this.ownedScene();if(!['flame','dendrogram','dependencywheel','arcdiagram','chord','sankey','sunburst','treemap','treegraph','organization','networkgraph','packedbubble'].includes(scene.family)||!this.showDataLabels())return [];const t=this.transform(),colors=new Map(scene.series.map(s=>[s.id,s.color]));return (scene.annotations??[]).flatMap(a=>a.box?[{text:a.text,left:this.mapX(a.x-a.box.width/2),top:this.mapY(a.y-a.box.height/2),width:a.box.width*t.sx,height:a.box.height*t.sy,color:['dendrogram','dependencywheel','arcdiagram','chord','sankey','treegraph','networkgraph'].includes(scene.family)?this.ink():scene.family==='packedbubble'?labelInk(colors.get(a.box.seriesId)!,this.dark()?'#101C2C':'#FFFFFF',.64):labelInk(colors.get(a.box.seriesId)!)}]:[]);});
+  protected readonly tileLabels=computed(()=>{const scene=this.ownedScene();if(!['flags','flame','dendrogram','dependencywheel','arcdiagram','chord','sankey','sunburst','treemap','treegraph','organization','networkgraph','packedbubble'].includes(scene.family)||!this.showDataLabels())return [];const t=this.transform(),colors=new Map(scene.series.map(s=>[s.id,s.color]));return (scene.annotations??[]).flatMap(a=>a.box?[{text:a.text,left:this.mapX(a.x-a.box.width/2),top:this.mapY(a.y-a.box.height/2),width:a.box.width*t.sx,height:a.box.height*t.sy,color:['dendrogram','dependencywheel','arcdiagram','chord','sankey','treegraph','networkgraph'].includes(scene.family)?this.ink():scene.family==='packedbubble'?labelInk(colors.get(a.box.seriesId)!,this.dark()?'#101C2C':'#FFFFFF',.64):labelInk(colors.get(a.box.seriesId)!)}]:[]);});
   protected readonly transform=computed(()=>sceneTransform(this.ownedScene(),this.viewport()??{width:this.scene().width,height:this.boundedHeight()}));
   protected readonly expandedTooltip=signal(false);
   protected readonly pinnedOverlay=computed(()=>this.pinned()&&this.tooltipMode()==='floating'&&!this.expandedTooltip()&&this.accessibility.fontScale()<=1.5&&this.tooltipViewport().width>=200&&(this.viewport()?.height??this.boundedHeight())>=220);

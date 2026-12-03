@@ -16,16 +16,17 @@ const finiteOrNull = (value: unknown): value is number | null => value === null 
 type Dimensions = Readonly<Pick<NativeScene,'family'|'width'|'height'>>;
 
 export function ownFinancialValue(point:NonNullable<Observation['financial']>, family:NativeScene['family']): NonNullable<Observation['financial']> {
-  const {open, high, low, close, volume, components, originalId} = point;
+  const {open, high, low, close, volume, components, originalId, flagText} = point;
   if (!isNativeFinancialFamily(family) || ![open, high, low, close, volume ?? null].every(finiteOrNull)) throw Error('Invalid financial observation');
   if (originalId !== undefined && (!isNativeFinancialOrdinal(family) || typeof originalId !== 'string' || !originalId || originalId.length > 128)) throw Error('Invalid original price ID');
+  if (flagText !== undefined && (family !== 'flags' || typeof flagText !== 'string' || flagText.length > 4096)) throw Error('Invalid financial flag text');
   if (components !== undefined) {
     if (!isNativeFinancialIndicator(family) || !components || typeof components !== 'object' || Array.isArray(components)) throw Error('Invalid indicator values');
     const values = Object.entries(Object.getOwnPropertyDescriptors(components));
     if (!values.length || values.length > 16 || values.some(([key, info]) => !partKey.test(key) || !finiteOrNull(info.value))) throw Error('Invalid indicator values');
     return {open, high, low, close, ...(volume === undefined ? {} : {volume}), components:Object.fromEntries(values.map(([key, info]) => [key, info.value]))};
   }
-  return {open, high, low, close, ...(volume === undefined ? {} : {volume}), ...(originalId === undefined ? {} : {originalId})};
+  return {open, high, low, close, ...(volume === undefined ? {} : {volume}), ...(originalId === undefined ? {} : {originalId}), ...(flagText === undefined ? {} : {flagText})};
 }
 
 export function ownCandleAppearance(bar: NativeBar, family: NativeScene['family']): Pick<NativeBar,'direction'|'hollow'> {

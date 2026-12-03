@@ -57,6 +57,7 @@ function financialDetails(point:Observation['financial'],format:(value:number)=>
   const display=(value:number|null)=>value===null?'—':format(value);
   const components=Object.entries(point.components??{});
   return [
+    ...(point.flagText?[point.flagText]:[]),
     ...(components.length>1?components.map(([key,value])=>(Object.hasOwn(financialComponentNames,key)?financialComponentNames[key]![es?1:0]:key.toUpperCase())+': '+display(value)):[]),
     ...(family==='hlc'?[]:[(es?'Apertura: ':'Open: ')+display(point.open)]),
     (es?'Máximo: ':'High: ')+display(point.high),

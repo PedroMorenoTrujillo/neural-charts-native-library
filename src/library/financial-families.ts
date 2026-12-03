@@ -11,10 +11,10 @@ const indicators = [
 ] as const satisfies readonly PlanFinancialFamily[];
 
 export type NativeFinancialIndicator = typeof indicators[number];
-const prices = ['candlestick', 'ohlc', 'hlc', 'heikinashi', 'hollowcandlestick', 'renko', 'pointandfigure'] as const satisfies readonly PlanFinancialFamily[];
+const prices = ['candlestick', 'ohlc', 'hlc', 'heikinashi', 'hollowcandlestick', 'flags', 'renko', 'pointandfigure'] as const satisfies readonly PlanFinancialFamily[];
 export type NativeFinancialPrice = typeof prices[number];
-export type NativeFinancialFamily = NativeFinancialPrice | NativeFinancialIndicator;
-export const nativeFinancialFamilies = [...prices, ...indicators] as const;
+export type NativeFinancialFamily = NativeFinancialPrice | NativeFinancialIndicator | 'vbp';
+export const nativeFinancialFamilies = [...prices, ...indicators, 'vbp'] as const;
 const indicatorFamilies: ReadonlySet<string> = new Set(indicators);
 const financialFamilies: ReadonlySet<string> = new Set(nativeFinancialFamilies);
 

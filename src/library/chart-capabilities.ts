@@ -12,6 +12,7 @@ const radial=Object.freeze({...shaped,axes:'radial'} as const);
 /** Shared runtime capabilities. Adding a family must explicitly define its contract. */
 export const chartCapabilities=Object.freeze({
  ...(Object.fromEntries(nativeFinancialFamilies.map(family=>[family,measured])) as Readonly<Record<NativeFinancialFamily,typeof measured>>),
+ vbp:Object.freeze({...measured,viewport:'y'} as const),
  gantt:Object.freeze({...measured,viewport:'x'} as const),
  fan:measured,regression:measured,flame:Object.freeze({...measured,viewport:'x'} as const),violin:Object.freeze({...measured,viewport:false} as const),dendrogram:Object.freeze({...shaped,axes:'hierarchy'} as const),parallel:Object.freeze({...shaped,axes:'parallel'} as const),heatmap:Object.freeze({...measured,viewport:false} as const),venn:shaped,wordcloud:shaped,pictorial:Object.freeze({...measured,viewport:false} as const),tilemap:shaped,contour:measured,dependencywheel:shaped,arcdiagram:shaped,chord:shaped,
  bullet:Object.freeze({...measured,viewport:false} as const),variwide:Object.freeze({...measured,viewport:'y'} as const),
@@ -21,6 +22,7 @@ export const chartCapabilities=Object.freeze({
  pie:plain,donut:plain,gauge:plain,variablepie:shaped,item:shaped,treemap:shaped,sunburst:shaped,funnel:shaped,pyramid:shaped,
  sankey:uniform,treegraph:graph,organization:graph,networkgraph:graph,packedbubble:uniform,radar:radial,polar:radial,windrose:radial,radialbar:shaped,
 } as const satisfies Readonly<Record<ChartFamily,ChartCapabilities>>);
+export function isHorizontalBarFamily(family: ChartFamily): family is 'bar'|'vbp' {return family==='bar'||family==='vbp';}
 export function isChartFamily(value:unknown):value is ChartFamily{return typeof value==='string'&&Object.hasOwn(chartCapabilities,value);}
 
 /** Families with a dedicated label renderer or no point-value labels. */
@@ -29,7 +31,7 @@ export function supportsDataLabelLayout(family:ChartFamily):boolean{
   return !(fixedDataLabelFamilies as readonly ChartFamily[]).includes(family);
 }
 
-const defaultDataLabelFamilies:readonly ChartFamily[]=['flame','dendrogram','arcdiagram','timeline','sankey','networkgraph','packedbubble','sunburst','treegraph','organization','pie','donut','treemap'];
+const defaultDataLabelFamilies:readonly ChartFamily[]=['flags','flame','dendrogram','arcdiagram','timeline','sankey','networkgraph','packedbubble','sunburst','treegraph','organization','pie','donut','treemap'];
 export function dataLabelsByDefault(family:ChartFamily):boolean{
   return defaultDataLabelFamilies.includes(family);
 }

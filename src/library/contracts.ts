@@ -126,7 +126,7 @@ export type Observation = Readonly<{
   label: string;
   seriesName: string;
   value: number;
-  readonly financial?:Readonly<Pick<import('@neural-charts/core/financial').PlanFinancialValue,'open'|'high'|'low'|'close'|'volume'|'components'|'originalId'>>;
+  readonly financial?:Readonly<Pick<import('@neural-charts/core/financial').PlanFinancialValue,'open'|'high'|'low'|'close'|'volume'|'components'|'originalId'> & {flagText?:string}>;
   readonly sankey?:(Readonly<{type:'node';incoming:number;outgoing:number}>|Readonly<{type:'link';from:string;to:string;fromLabel:string;toLabel:string}>)&Readonly<{geometryOmitted?:true}>;
   readonly interval?:Readonly<{type:'linear'|'time';rowId:string;rowLabel:string;start:number;end:number;duration:number;completed?:number|null}>;
   readonly event?:Readonly<{type:'linear'|'time';coordinate:number;title:string;description?:string}>;

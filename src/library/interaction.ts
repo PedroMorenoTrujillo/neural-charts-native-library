@@ -1,4 +1,5 @@
 import {isNativeFinancialFamily,isNativeFinancialIndicator} from './financial-families.js';
+import {isHorizontalBarFamily} from './chart-capabilities.js';
 import {AnnularSectorHitIndex} from './annular-hit.js';
 import {HeatmapHitIndex} from './heatmap-hit.js';
 import {VennHitIndex} from './venn-hit.js';
@@ -62,7 +63,7 @@ export class NativeChartSession {
     this.heatmap=this.scene.heatmap?new HeatmapHitIndex(this.scene.heatmap.layout.rows,this.scene.heatmap.layout.columns,this.scene.heatmap.data,this.scene.observations,scene.width,scene.height):null;
     this.venn=scene.venn?new VennHitIndex(this.scene.venn!.layout.circles,this.scene.observations.filter(point=>point.venn?.geometry==='placed').map(point=>({mask:point.venn!.mask,point})),scene.width,scene.height):null;
     this.contours=scene.family==='contour'?new ContourHitIndex(this.currentScene):null;
-    this.temporal=['regression','flame','violin','bullet','variwide','xrange','timeline','gantt'].includes(scene.family)?new TemporalHitIndex(this.currentScene,scene.family==='bullet'||scene.family==='variwide'):null;
+    this.temporal=['regression','flame','violin','bullet','variwide','xrange','timeline','gantt','flags'].includes(scene.family)?new TemporalHitIndex(this.currentScene,scene.family==='bullet'||scene.family==='variwide'):null;
     if(scene.family==='lollipop'||scene.family==='dumbbell'){
       for(const series of this.scene.series)for(const circle of series.circles??[]){
         if(circle.pointId===undefined)continue;
@@ -87,7 +88,7 @@ export class NativeChartSession {
     this.listener = listener;
     const groups = new Map<number, Observation[]>();
     for (const p of (isNativeFinancialFamily(this.scene.family)||['fan','bullet','streamgraph','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','histogram','bellcurve','pareto','waterfall','line','area','streamgraph','areaspline','spline','mixed','column','bar'].includes(this.scene.family))?this.scene.observations:[]) {
-      let coordinate = contentMode==='shared'?p.group!.coordinate:(this.scene.family==='bar'||this.scene.family==='bullet'&&this.scene.bulletOrientation==='horizontal')?p.y:p.x;
+      let coordinate = contentMode==='shared'?p.group!.coordinate:(isHorizontalBarFamily(this.scene.family)||this.scene.family==='bullet'&&this.scene.bulletOrientation==='horizontal')?p.y:p.x;
       // Co-located mixed marks share one bucket even if rectangle arithmetic rounds differently.
       if (scene.family === 'mixed' && p.group && Math.abs(coordinate - p.group.coordinate) < 1e-8) {
         coordinate = p.group.coordinate;
@@ -287,7 +288,7 @@ export class NativeChartSession {
     }
     if(['variablepie','polar','pie','donut','gauge'].includes(this.scene.family))return null;
     if (this.groups.length === 0) return null;
-    const target = this.scene.family === 'bar' ? y : x;
+    const target = isHorizontalBarFamily(this.scene.family) ? y : x;
     let low = 0, high = this.groups.length;
     while (low < high) { const mid = (low + high) >>> 1; if (this.groups[mid]!.coordinate < target) low = mid + 1; else high = mid; }
     const left = this.groups[Math.max(0, low - 1)]!;
@@ -316,10 +317,10 @@ export class NativeChartSession {
       // destroying and recreating the tooltip at every gap.
       if(precise||!continuous)return precise;
     }
-    const other = this.scene.family === 'bar' ? x : y;
+    const other = isHorizontalBarFamily(this.scene.family) ? x : y;
     if(this.contentMode==='shared')return this.semanticGroups.get(group.points[0]!.group!.key)?.[0]??null;
     return group.points.reduce((best,p)=>{
-      const distance=Math.abs((this.scene.family==='bar'?p.x:p.y)-other),current=Math.abs((this.scene.family==='bar'?best.x:best.y)-other);
+      const distance=Math.abs((isHorizontalBarFamily(this.scene.family)?p.x:p.y)-other),current=Math.abs((isHorizontalBarFamily(this.scene.family)?best.x:best.y)-other);
       // Supplied bands paint below scalar lines. At the same anchor, touch the
       // visible line rather than the interval's compatible midpoint. Semantic
       // navigation order and shared-tooltip grouping remain source ordered.

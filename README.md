@@ -97,6 +97,10 @@ const macd = {
 
 Supply enough OHLC samples for the longest period. Indicators that use traded volume, including VWAP, also need `volume`. Tooltips show the calculated reading and the source prices.
 
+Use `NativeFinancialPriceData<'flags'>` to mark events. A source point can specify a short `title` and longer `text`. The available badges stay within the plot and crowded events remain selectable as dots. Heikin Ashi, hollow candlesticks, HLC, Renko and Point & Figure share the same source price shape.
+
+Use `type: 'vbp'` and `parameters: { period: 12 }` for twelve Volume by Price bins. The numeric volume axis uses `viewport: { axes: 'y' }` even though the bars run horizontally.
+
 ### Display a Gantt schedule
 
 Bind a `NativeGanttData` object to the chart and use `NativeChartOptions<'gantt'>` for the layout.
