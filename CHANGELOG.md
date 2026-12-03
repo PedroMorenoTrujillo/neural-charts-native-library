@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.18 - 2026-12-03
+
+- Align with Angular Native 0.33.0 and accept patch releases in the 0.33.x series.
+
 ## 0.1.0-beta.17 - 2026-12-02
 
 - Align with Angular Native 0.32.0 and accept patch releases in the 0.32.x series.

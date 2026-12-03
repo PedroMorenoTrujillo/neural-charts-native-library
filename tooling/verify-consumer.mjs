@@ -8,9 +8,10 @@ const [archive, nativeArchive, angularVersion] = process.argv.slice(2);
 assert(archive, 'Usage: node tooling/verify-consumer.mjs CHARTS_ARCHIVE [NATIVE_ARCHIVE] [ANGULAR_VERSION]');
 
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const workspaceLock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
 const charts = manifest.name;
 const native = '@neural-ui/native';
-const nativeVersion = '0.1.0-beta.16';
+const nativeVersion = '0.1.0-beta.17';
 const root = mkdtempSync(join(tmpdir(), 'neural-charts-consumer-'));
 const writeJson = (name, value) => writeFileSync(join(root, name), JSON.stringify(value, null, 2) + '\n');
 try {
@@ -22,10 +23,16 @@ try {
         return [name, version];
       }),
   );
-  // Expo's optional web peers must use the React patch from its native template.
-  // npm may otherwise select a newer, incompatible patch for a fresh consumer.
+  // Keep the optional React DOM peer aligned with the native template's React.
   host['react-dom'] = manifest.devDependencies.react;
-  host['react-server-dom-webpack'] = manifest.devDependencies.react;
+  // Keep the native fixture on the Expo toolchain tested by this checkout.
+  // A new optional Expo Router peer chain can select a different React patch.
+  if (workspaceLock.packages['node_modules/expo']?.version === host.expo) {
+    for (const name of ['@expo/cli', '@expo/router-server']) {
+      const version = workspaceLock.packages['node_modules/' + name]?.version;
+      if (version) host[name] = version;
+    }
+  }
   const compiler = {'@angular/compiler-cli': angularVersion ?? manifest.devDependencies['@angular/compiler-cli'],
     typescript: manifest.devDependencies.typescript};
   writeJson('package.json', {
@@ -34,7 +41,6 @@ try {
     type: 'module',
     dependencies: {...host, [charts]: 'file:' + resolve(archive), [native]: nativeArchive ? 'file:' + resolve(nativeArchive) : nativeVersion},
     devDependencies: compiler,
-    overrides: {'react-server-dom-webpack': '$react-server-dom-webpack'},
   });
   writeJson('tsconfig.json', {
     compilerOptions: {
