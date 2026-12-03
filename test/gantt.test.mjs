@@ -6,6 +6,7 @@ import {ownScene,sceneSvg} from '../dist/library/scene.js';
 import {planChartData} from '../dist/native/data-planning.js';
 import {optionsDiagnostic} from '../dist/native/options-validation.js';
 import {observationValue} from '../dist/native/observation-format.js';
+import {viewportCanvas} from '../dist/native/viewport-gestures.js';
 
 import {createDataChartHarness} from './data-chart-harness.mjs';
 
@@ -64,13 +65,60 @@ test('Gantt uses controlled row windows and horizontal time zoom',()=>{
 test('Gantt rejects invalid layout or unsafe connector geometry',()=>{
   assert.equal(optionsDiagnostic(data,{layout:{rowHeight:24,connectors:{routing:'straight'}},viewport:{axes:'x'}}),null);
   assert.ok(optionsDiagnostic(data,{viewport:{axes:'y'}}));
-  assert.ok(optionsDiagnostic(data,{layout:{orientation:'vertical'}}));
+  assert.ok(optionsDiagnostic(data,{layout:{orientation:'sideways'}}));
   assert.equal(planChartData(data,[],size,{gantt:{rowHeight:1}}).status,'invalid');
   const result=planChartData(data,[],size);
   assert.equal(result.status,'ok',JSON.stringify(result.diagnostic));
   const {scene}=result;
   const [first,...rest]=scene.gantt.dependencies;
   assert.throws(()=>ownScene({...scene,gantt:{...scene.gantt,dependencies:[{...first,path:'<svg>'},...rest]}}));
+});
+
+test('Gantt preserves vertical task columns, time ticks, hit targets and physical zoom direction', t => {
+  const {type,...definition}=data;
+  const layout={orientation:'vertical',rowHeight:24};
+  const viewport={axes:'x',value:{}};
+  const references=[{id:'review',axis:'x',value:start+2*day}];
+  const core=planChart({...definition,family:type,title:'Chart'},{...size,gantt:layout,viewport,references});
+  const native=planChartData(data,[],size,{gantt:layout,viewport,references});
+  assert.equal(core.status,'ok');
+  assert.equal(native.status,'ok',JSON.stringify(native.diagnostic));
+  const {scene}=native;
+  assert.equal(scene.gantt.rows.orientation,'vertical');
+  assert.deepEqual(scene.labels,core.frame.labels);
+  assert.deepEqual(scene.grid,core.frame.grid);
+  assert.equal(scene.references[0].line.y1,scene.references[0].line.y2);
+  assert.ok(scene.gantt.dependencies.length>0);
+  const target=scene.observations.find(point=>point.id.pointId==='launch');
+  const session=new NativeChartSession(scene,{request:()=>1,cancel:()=>{}},{allowed:()=>false,selection:()=>{}},()=>{});
+  session.tap(target.x,target.y);
+  assert.deepEqual(session.snapshot.selected,target.id);
+  const canvas=viewportCanvas(scene,{model:native.viewport},size);
+  assert.equal(canvas.horizontal,false);
+  assert.equal(canvas.vertical,true);
+  assert.equal(canvas.positiveY,true);
+
+  const harness=createDataChartHarness(data,{layout,viewport:{axes:'x'},axes:{x:{title:'Schedule dates'}}});
+  t.after(harness.destroy);
+  assert.equal(harness.chart.diagnostic(),null);
+  assert.equal(harness.chart.physicalAxes().y.title,'Schedule dates');
+  assert.equal(harness.chart.setViewport({x:[start+day,start+3*day]}),true);
+  assert.deepEqual(harness.chart.viewportState().value.x,[start+day,start+3*day]);
+});
+
+test('Gantt preserves resource grouping and collapsed summaries from source data', () => {
+  const resources=[{id:'design',label:'Design'},{id:'delivery',label:'Delivery'}];
+  const grouped={...data,resources,tasks:data.tasks.filter(task=>task.id==='prepare'||task.id==='deliver').map(({parentId,...task})=>({...task,resourceId:task.id==='prepare'?'design':'delivery'}))};
+  const byResource=planChartData(grouped,[],size,{gantt:{groupBy:'resource'}});
+  assert.equal(byResource.status,'ok',JSON.stringify(byResource.diagnostic));
+  assert.equal(byResource.scene.gantt.rows.groupBy,'resource');
+  assert.ok(byResource.scene.yLabels.some(label=>label.label==='Design'));
+  assert.ok(byResource.scene.yLabels.some(label=>label.label==='Delivery'));
+  const collapsed={...data,tasks:data.tasks.map(task=>task.id==='phase'?{...task,collapsed:true}:task)};
+  const byTask=planChartData(collapsed,[],size,{gantt:{groupBy:'task'}});
+  assert.equal(byTask.status,'ok',JSON.stringify(byTask.diagnostic));
+  assert.ok(byTask.scene.observations.some(point=>point.id.pointId==='phase'));
+  assert.ok(byTask.scene.observations.every(point=>point.id.pointId!=='prepare'&&point.id.pointId!=='deliver'));
 });
 
 test('NativeDataChart applies Gantt layout before and after a chart family change',t=>{

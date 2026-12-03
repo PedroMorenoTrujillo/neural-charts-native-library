@@ -51,7 +51,7 @@ export class TemporalHitIndex {
           if (contains && this.scene.family === 'flags' && hit.type === 'polygon') return point;
           // Expanded touch targets may overlap adjacent schedule rows. Stay in the
           // row being touched before comparing interval centres within that row.
-          const rowDistance = Math.abs(y - point.y);
+          const rowDistance = this.scene.gantt?.rows.orientation==='vertical'?Math.abs(x-point.x):Math.abs(y-point.y);
           if (contains && (this.scene.family === 'flame' || this.scene.family === 'gantt'
             ? rowDistance < rowScore || rowDistance === rowScore && distance < score
             : distance < score)) {selected = point; score = distance; rowScore = rowDistance;}

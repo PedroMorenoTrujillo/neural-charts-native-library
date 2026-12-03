@@ -93,7 +93,6 @@ function hasTilemapRoles(frame:PlanFrame):frame is PlanTilemapFrame{return frame
 export function planNativeChart(spec: PlanSpec, options: PlanOptions): NativePlanningResult {
   const descriptor=spec&&typeof spec==='object'?Object.getOwnPropertyDescriptor(spec,'family'):undefined;
   if(!descriptor||descriptor.get||descriptor.set||!isChartFamily(descriptor.value)||descriptor.value==='bar')return {status:'invalid',diagnostic:{code:'INVALID_CONFIG',reason:'UNSUPPORTED_NATIVE_FAMILY',path:'spec.family',message:'This chart family is not supported by the native renderer.'}};
-  if(spec.family==='gantt'&&options.gantt?.orientation==='vertical')return {status:'invalid',diagnostic:{code:'INVALID_CONFIG',reason:'UNSUPPORTED_NATIVE_GANTT_ORIENTATION',path:'options.gantt.orientation',message:'Native Gantt currently uses a horizontal time axis.'}};
   const ganttOptions:PlanGanttOptions|undefined=spec.family==='gantt'?options.gantt??{}:undefined;
   const result=planChart(spec,ganttOptions?{...options,gantt:ganttOptions}:options);
   if(result.status==='invalid')return result;

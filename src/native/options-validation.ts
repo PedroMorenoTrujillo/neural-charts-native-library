@@ -260,7 +260,7 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
   if(family==='gantt'&&options.legend!==undefined)return invalid('options.legend','Gantt uses a single schedule with row labels.');
   if(options.layout){
     const ganttKeys=['rowHeight','firstRow','groupBy','connectors'];
-    if(family==='gantt'&&Object.keys(options.layout).some(key=>!ganttKeys.includes(key)))return invalid('options.layout','Native Gantt supports rowHeight, firstRow, groupBy and connectors.');
+    if(family==='gantt'&&Object.keys(options.layout).some(key=>key!=='orientation'&&!ganttKeys.includes(key)))return invalid('options.layout','Gantt supports row height, row paging, grouping, connectors and orientation.');
     if(family!=='gantt'&&ganttKeys.some(key=>Object.hasOwn(options.layout!,key)))return invalid('options.layout','Schedule layout belongs to Gantt.');
     if(family==='flame'&&Reflect.ownKeys(options.layout).some(k=>k!=='rowPadding'))return invalid('options.layout','Flame supports rowPadding only.');
     if(family==='violin'&&Reflect.ownKeys(options.layout).some(k=>!['bandwidth','resolution','normalization','gapRatio'].includes(String(k))))return invalid('options.layout','Only density bandwidth, resolution, normalisation and spacing apply.');
@@ -308,7 +308,7 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
     if('labelPosition' in options.layout&&options.layout.labelPosition!==undefined&&family!=='timeline')return invalid('options.layout.labelPosition');
     if('labelMaxWidth' in options.layout&&options.layout.labelMaxWidth!==undefined&&(family!=='timeline'||options.layout.labelMaxWidth<24||options.layout.labelMaxWidth>240))return invalid('options.layout.labelMaxWidth');
     const shape=family==='funnel'||family==='pyramid',glyph=family==='variablepie'||family==='item'||family==='boxplot'||family==='errorbar'||family==='lollipop'||family==='dumbbell';
-    if('orientation' in options.layout&&options.layout.orientation!==undefined&&!['dendrogram','sankey','bullet','treegraph','organization'].includes(family))return invalid('options.layout.orientation');
+    if('orientation' in options.layout&&options.layout.orientation!==undefined&&!['dendrogram','sankey','bullet','treegraph','organization','gantt'].includes(family))return invalid('options.layout.orientation');
     if('nodeWidth' in options.layout&&options.layout.nodeWidth!==undefined&&(!['sankey','dependencywheel','chord'].includes(family)||options.layout.nodeWidth<2||options.layout.nodeWidth>64))return invalid('options.layout.nodeWidth');
     if('nodePadding' in options.layout&&options.layout.nodePadding!==undefined&&(!['sankey','dependencywheel','chord'].includes(family)||options.layout.nodePadding<0||options.layout.nodePadding>(ring?20:64)))return invalid('options.layout.nodePadding');
     if('splitSeries' in options.layout&&options.layout.splitSeries!==undefined&&family!=='packedbubble')return invalid('options.layout.splitSeries');

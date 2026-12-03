@@ -125,7 +125,7 @@ export function ownScene(input: NativeScene): NativeScene {
   if (scene.schema !== 'nc-native-scene/0' || !isChartFamily(scene.family)
     || !finite(scene.width, scene.height) || scene.width <= 0 || scene.height <= 0
     || scene.width > 10000 || scene.height > 10000 || scene.observations.length > 10000
-    || scene.series.length > 16 || scene.grid.length > (scene.family==='xrange'?256:scene.family==='gantt'?512:32) || scene.labels.length > 64
+    || scene.series.length > 16 || scene.grid.length > (scene.family==='xrange'?256:scene.family==='gantt'?512:32) || scene.labels.length > (scene.family==='gantt'?512:64)
     || !text(scene.title, scene.family==='pictorial'?512:scene.family==='tilemap'?512:200) || !text(scene.description, scene.family==='pictorial'?2048:scene.family==='tilemap'?2048:1000) || !text(scene.unit, 64)
     || scene.series.reduce((n, s) => n + ((s.path?.length ?? 0)+(s.areaPath?.length??0)+(s.nodePath?.length??0)+(s.financialParts?.reduce((length,part)=>length+(part.path?.length??0),0)??0)), 0) > 2000000) {
     throw new Error('Unsupported or unbounded native scene');
@@ -223,7 +223,7 @@ export function ownScene(input: NativeScene): NativeScene {
   for(const a of scene.annotations??[])if(a.stackTotal&&(!['column','bar','area','areaspline'].includes(scene.family)||!Number.isFinite(a.stackTotal.value)||!['positive','negative'].includes(a.stackTotal.sign)||a.stackTotal.percentage!==undefined&&a.stackTotal.percentage!==true))throw Error('Invalid stack total');
   for(const a of scene.annotations??[])if(a.box&&(!['flags','flame','dendrogram','heatmap','venn','contour','dependencywheel','arcdiagram','chord','timeline','sankey','sunburst','treemap','treegraph','organization','networkgraph','packedbubble'].includes(scene.family)||!finite(a.box.width,a.box.height)||a.box.width<=0||a.box.height<=0||a.x-a.box.width/2<0||a.x+a.box.width/2>scene.width||a.y-a.box.height/2<0||a.y+a.box.height/2>scene.height||!seriesIds.has(a.box.seriesId)))throw Error('Invalid annotation box');
   for (const g of scene.grid) if (!finite(g.y) || g.y < 0 || g.y > scene.height || !text(g.label, 128)) throw new Error('Invalid grid');
-  for (const l of scene.labels) if (!finite(l.x) || l.x < 0 || l.x > scene.width || !text(l.label,scene.family==='heatmap'?512:['pictorial','bullet','variwide'].includes(scene.family)?256:128)) throw new Error('Invalid label');
+  for (const l of scene.labels) if (!finite(l.x) || l.x < 0 || l.x > scene.width || !text(l.label,scene.family==='heatmap'||scene.family==='gantt'?512:['pictorial','bullet','variwide'].includes(scene.family)?256:128)) throw new Error('Invalid label');
   for(const a of scene.annotations??[])if(!finite(a.x,a.y)||a.x<0||a.x>scene.width||a.y<0||a.y>scene.height||!text(a.text,200)||!['value','label'].includes(a.role))throw new Error('Invalid annotation');
   const labelIds=new Set<string>();
   for(const l of scene.yLabels??[]){if(!text(l.id,['bullet','variwide','xrange','timeline','gantt'].includes(scene.family)?256:128)||!l.id||labelIds.has(l.id)||!finite(l.y)||l.y<0||l.y>scene.height||!text(l.label,scene.family==='heatmap'||scene.family==='gantt'?512:['bullet','variwide','xrange'].includes(scene.family)?256:128))throw new Error('Invalid category label');labelIds.add(l.id);}

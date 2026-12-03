@@ -120,7 +120,7 @@ import { CHART_INPUT_BRIDGE } from './input-bridge.ts';
         @if(activeTile();as tile){<view class="active-tile" testID="chart-active-tile" [style.left]="mapX(tile.x)" [style.top]="mapY(tile.y)" [style.width]="tile.width*transform().sx" [style.height]="tile.height*transform().sy" [style.borderColor]="dark()?'#FFFFFF':'#172438'" pointerEvents="none"/>}
         @if (state().active; as point) {
           @if (showCrosshair() && cartesian()) {
-          @if (horizontalBars()) {
+          @if (horizontalBars() || scene().gantt?.rows?.orientation==='vertical') {
             <view class="crosshair horizontal" [style.top]="mapY(state().shared?.coordinate??point.y)" pointerEvents="none" />
           } @else {
             <view class="crosshair vertical" [style.left]="mapX(state().shared?.coordinate??point.x)" pointerEvents="none" />
@@ -414,11 +414,12 @@ export class NativeChart {
     return labels;
   });
   protected readonly barLabels=computed(()=>barCategoryLabels(this.ownedScene()));
-  protected readonly temporalYAxis=computed(()=>this.scene().family==='flame'||this.scene().family==='xrange'||this.scene().family==='timeline'||this.scene().family==='gantt');
+  protected readonly temporalYAxis=computed(()=>this.scene().family==='flame'||this.scene().family==='xrange'||this.scene().family==='timeline'||this.scene().family==='gantt'&&this.scene().gantt?.rows.orientation!=='vertical');
   protected readonly horizontalBars=computed(()=>isHorizontalBarFamily(this.scene().family)||this.scene().family==='bullet'&&this.scene().bulletOrientation==='horizontal');
   protected readonly categoryYAxis=computed(()=>this.horizontalBars()||this.temporalYAxis()||this.scene().family==='heatmap');
   protected readonly valueAxisWidth=computed(()=>{
     const scale=Math.max(1,this.accessibility.fontScale());
+    if(this.scene().gantt?.rows.orientation==='vertical')return Math.min(128,86*scale);
     if(this.axisLabelLayout()==='truncate'||(this.axisLabelLayout()==='auto'&&!this.labelFormatters()?.yAxisLabel))return Math.min(128,38*scale);
     const labels=[...this.primaryYTicks(),...(this.secondaryYTicks()??[])];
     const longest=Math.max(0,...labels.map(tick=>tick.label.length));

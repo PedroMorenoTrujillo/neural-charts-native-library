@@ -190,7 +190,7 @@ export class NativeDataChart<T extends NativeChartData=NativeChartData> {
   },{equal:(a,b)=>a.title===b.title&&a.description===b.description&&a.unit===b.unit&&a.secondaryUnit===b.secondaryUnit&&samePointAppearance(a.points,b.points)&&a.referenceStyles===b.referenceStyles&&a.referenceBandStyles===b.referenceBandStyles&&a.series?.length===b.series?.length&&(a.series??[]).every((item,i)=>item.id===b.series?.[i]?.id&&item.name===b.series?.[i]?.name&&item.color===b.series?.[i]?.color)});
   protected readonly physicalAxes=computed(()=>{
     const data=this.data(),settings=this.runtimeOptions(),axes=settings.axes,layout=settings.layout;
-    const horizontal=data.type==='column'&&data.orientation==='horizontal'||data.type==='bullet'&&(layout&&'orientation' in layout?layout.orientation??'horizontal':'horizontal')==='horizontal';
+    const horizontal=data.type==='vbp'||data.type==='gantt'&&layout&&'orientation' in layout&&layout.orientation==='vertical'||data.type==='column'&&data.orientation==='horizontal'||data.type==='bullet'&&(layout&&'orientation' in layout?layout.orientation??'horizontal':'horizontal')==='horizontal';
     return horizontal?{x:axes?.y,y:axes?.x,secondary:undefined}:{x:axes?.x,y:axes?.y,secondary:axes&&'secondaryY' in axes?axes.secondaryY:undefined};
   });
   private readonly presentation=computed<NativePlanningResult|null>(()=>{

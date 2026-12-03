@@ -126,7 +126,7 @@ const scheduleOptions = {
 } satisfies NativeChartOptions<'gantt'>;
 ```
 
-Tasks support milestones, progress, summary rows and dependencies. Use `layout.firstRow` to page through a schedule in a fixed-height chart. An app can change a schedule by updating its data. Native currently uses a horizontal time or numeric axis.
+Tasks support milestones, progress, summary rows and dependencies. Use `layout.firstRow` to page through a schedule in a fixed-height chart. An app can change a schedule by updating its data. The schedule uses a horizontal time or numeric axis by default. Set `layout.orientation: 'vertical'` to display task columns with time down the screen.
 
 ### Select a historical range
 

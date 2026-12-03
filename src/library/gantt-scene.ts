@@ -29,7 +29,7 @@ export function ownGantt(scene:NativeScene):NativeGanttScene|undefined {
   }
   if(!gantt||!Array.isArray(gantt.tasks)||gantt.tasks.length>10000||!Array.isArray(gantt.dependencies)||gantt.dependencies.length>20000)throw Error('Invalid Gantt scene');
   const {first,count,total,rowHeight,groupBy,orientation}=gantt.rows;
-  if(!Number.isInteger(first)||!Number.isInteger(count)||!Number.isInteger(total)||first<0||count<0||total<0||total>10000||first+count>total||!within(rowHeight,16,96)||groupBy!==undefined&&groupBy!=='resource'||orientation!==undefined)throw Error('Invalid native Gantt rows');
+  if(!Number.isInteger(first)||!Number.isInteger(count)||!Number.isInteger(total)||first<0||count<0||total<0||total>10000||first+count>total||!within(rowHeight,16,96)||groupBy!==undefined&&groupBy!=='resource'||orientation!==undefined&&orientation!=='vertical')throw Error('Invalid native Gantt rows');
   const ids=new Map<string,PlanGanttTaskSummary>();
   const tasks=gantt.tasks.map(task=>{
     const {id,label,parentId,resourceId,depth,hasChildren,collapsed,dependencies,visible,missing,start,end,completed,milestone,dateSource}=task;
@@ -51,7 +51,7 @@ export function ownGantt(scene:NativeScene):NativeGanttScene|undefined {
     if(color!==undefined&&!strokeColor.test(color)||width!==undefined&&!within(width,0,16)||dash!==undefined&&!['solid','dashed','dotted'].includes(dash))throw Error('Invalid native Gantt connector style');
     return {fromId,toId,path,style:{...(color===undefined?{}:{color}),...(width===undefined?{}:{width}),...(dash===undefined?{}:{dash})}};
   });
-  return {tasks,rows:{first,count,total,rowHeight,...(groupBy===undefined?{}:{groupBy})},dependencies};
+  return {tasks,rows:{first,count,total,rowHeight,...(groupBy===undefined?{}:{groupBy}),...(orientation===undefined?{}:{orientation})},dependencies};
 }
 
 export function ganttConnectorSvg(dependency:NativeGanttDependency,color:string,scale:number):string{
