@@ -23,6 +23,8 @@ import {hasPictorialFrameRoles,pictorialPaint} from './pictorial-paint.js';
 import {isChartFamily} from '../library/chart-capabilities.js';
 import {planChart, type PlanSpec as CorePlanSpec, type PlanOptions, type PlanCommand, type PlanResult,type PlanViewportState,type PlanObservation,type PlanTilemapFrame,type PlanWordCloudFrame,type PlanFrame,type PlanSeries} from '@neural-charts/core/plan';
 import type {NativeScene,ChartFamily,HitRegion} from '../library/contracts.js';
+import type {PlanGanttFrame,PlanGanttOptions} from '@neural-charts/core/plan';
+export type {PlanGanttSpec,PlanGanttTask,PlanGanttResource} from '@neural-charts/core/plan';
 /** Native support is explicit; future Core families are not exposed automatically. */
 export type NativeFinancialPlanSpec=Omit<import('@neural-charts/core/financial').PlanFinancialSpec,'family'|'parameters'>&Readonly<({family:'candlestick'}|{family:'ohlc'})&{parameters?:never}>;
 export type PlanSpec=Extract<CorePlanSpec,{family:ChartFamily}>|NativeFinancialPlanSpec;
@@ -82,7 +84,9 @@ function hasTilemapRoles(frame:PlanFrame):frame is PlanTilemapFrame{return frame
 export function planNativeChart(spec: PlanSpec, options: PlanOptions): NativePlanningResult {
   const descriptor=spec&&typeof spec==='object'?Object.getOwnPropertyDescriptor(spec,'family'):undefined;
   if(!descriptor||descriptor.get||descriptor.set||!isChartFamily(descriptor.value)||descriptor.value==='bar')return {status:'invalid',diagnostic:{code:'INVALID_CONFIG',reason:'UNSUPPORTED_NATIVE_FAMILY',path:'spec.family',message:'This chart family is not supported by the native renderer.'}};
-  const result=planChart(spec,options);
+  if(spec.family==='gantt'&&options.gantt?.orientation==='vertical')return {status:'invalid',diagnostic:{code:'INVALID_CONFIG',reason:'UNSUPPORTED_NATIVE_GANTT_ORIENTATION',path:'options.gantt.orientation',message:'Native Gantt currently uses a horizontal time axis.'}};
+  const ganttOptions:PlanGanttOptions|undefined=spec.family==='gantt'?options.gantt??{}:undefined;
+  const result=planChart(spec,ganttOptions?{...options,gantt:ganttOptions}:options);
   if(result.status==='invalid')return result;
   const {viewport,parallel:parallelFrame,...sourceFrame}=result.frame;
   const axes:unknown=Object.getOwnPropertyDescriptor(spec,'axes')?.value;
@@ -92,6 +96,20 @@ export function planNativeChart(spec: PlanSpec, options: PlanOptions): NativePla
   if(!isChartFamily(family))return {status:'invalid',diagnostic:{code:'INVALID_CONFIG',reason:'UNSUPPORTED_NATIVE_FAMILY',path:'frame.family',message:'This chart family is not supported by the native renderer.'}};
   try{
     const pathBudget={remaining:2000000};
+    if(family==='gantt'){
+      const {ganttTasks,ganttRows,ganttDependencies}=result.frame as PlanGanttFrame;
+      if(!ganttRows)throw Error('Missing Gantt rows');
+      const gantt={
+        tasks:ganttTasks,rows:ganttRows,
+        dependencies:ganttDependencies.map(({commands,style,fromId,toId})=>({fromId,toId,path:commands.map(commandText).join(''),...(style?{style}:{})})),
+      };
+      const scene=ownScene({...frame,schema:'nc-native-scene/0',family,gantt,series:frame.series.map((series,index)=>{
+        const {id,name,color,bars}=series;
+        const geometry=seriesPaths(series,index,pathBudget);
+        return {id,name,color,...geometry,...(bars?{bars}:{})};
+      })});
+      return {status:result.status,scene,...(viewport?{viewport}:{})};
+    }
     const financial=family==='candlestick'||family==='ohlc';
     const sourceObservations=financial?financialObservations(frame.observations):frame.observations;
     const plot=financial?viewport?.plot:undefined;

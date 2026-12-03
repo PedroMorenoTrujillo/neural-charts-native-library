@@ -18,7 +18,7 @@ export function observationUnit(point:Observation,family:ChartFamily,unit:string
   if(point.valueAxis==='secondary')return secondaryUnit;
   if(point.dendrogram)return point.dendrogram.heightMode==='topology'?'':point.dendrogram.unit;
   if(point.parallel)return point.parallel.unit;
-  return (family==='flame'||family==='xrange')&&point.interval?.type==='time'||family==='timeline'&&point.event?.type==='time'?'':point.valueUnit??unit;
+  return (family==='flame'||family==='xrange'||family==='gantt')&&point.interval?.type==='time'||family==='timeline'&&point.event?.type==='time'?'':point.valueUnit??unit;
 }
 export function observationValue(point:Observation,family:ChartFamily,format:(value:number)=>string,locale:'en'|'es'='en'):string{
   if(point.financial)return (locale==='es'?'Cierre: ':'Close: ')+format(point.financial.close??point.value);
@@ -30,7 +30,7 @@ export function observationValue(point:Observation,family:ChartFamily,format:(va
   if(point.relationship)return relationshipPrimaryLabel(point,locale)+': '+format(point.value);
   if(family==='bullet'&&point.bullet?.type==='target')return comparisonPrimaryLabel(point,locale)+': '+format(point.value);
   if(family==='timeline'&&point.event)return eventPrimaryValue(point.event,format);
-  if((family==='flame'||family==='xrange')&&point.interval){const value=point.interval.duration;return point.interval.type==='linear'?format(value):utcDuration(value,format,locale);}
+  if((family==='flame'||family==='xrange'||family==='gantt')&&point.interval){const value=point.interval.duration;return point.interval.type==='linear'?format(value):utcDuration(value,format,locale);}
   if(family==='sankey'){
     const display=(value:number)=>point.sankey?.geometryOmitted&&value!==0?String(value):format(value);
     if(point.sankey?.type==='node')return (locale==='es'?'Entrada: ':'Incoming: ')+display(point.sankey.incoming)+' · '+(locale==='es'?'Salida: ':'Outgoing: ')+display(point.sankey.outgoing)+(point.incomplete?(locale==='es'?' · valores conocidos, datos incompletos':' · known values, incomplete data'):'');

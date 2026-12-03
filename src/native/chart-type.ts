@@ -49,6 +49,7 @@ export enum NativeChartType {
   WindRose='windrose',
   XRange='xrange',
   Timeline='timeline',
+  Gantt='gantt',
   Candlestick='candlestick',
   Ohlc='ohlc',
   Flame='flame',

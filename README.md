@@ -1,6 +1,6 @@
 # Neural Charts Native
 
-Native charts for Angular Native apps on iOS and Android. The beta includes 64 chart families with typed data and options, touch selection, tooltips, legends and accessible navigation. The shared Neural Charts Core calculates scales and geometry. Neural Charts Native renders them and handles interaction on the device.
+Native charts for Angular Native apps on iOS and Android. The beta provides typed chart data and options, touch selection, tooltips, legends and accessible navigation. The shared Neural Charts Core calculates scales and geometry. Neural Charts Native renders them and handles interaction on the device.
 
 **[Open the documentation and interactive demos](https://charts-native.neuralui.org/)**
 
@@ -80,6 +80,33 @@ const priceOptions = {
 ```
 
 Bind `prices` and `priceOptions` to `<neu-c-chart>`. Core calculates the price geometry and Native provides the selection and zoom controls.
+
+### Display a Gantt schedule
+
+Bind a `NativeGanttData` object to the chart and use `NativeChartOptions<'gantt'>` for the layout.
+
+```ts
+import type { NativeChartOptions, NativeGanttData } from '@neural-charts/native';
+
+const schedule = {
+  type: 'gantt',
+  axes: { x: { type: 'time' } },
+  tasks: [
+    { id: 'draft', label: 'Draft', start: Date.UTC(2026, 11, 1),
+      end: Date.UTC(2026, 11, 4), completed: 0.5 },
+    { id: 'review', label: 'Review', milestone: true, start: Date.UTC(2026, 11, 5),
+      dependencies: ['draft'] },
+  ],
+} satisfies NativeGanttData;
+
+const scheduleOptions = {
+  title: 'Release schedule',
+  layout: { rowHeight: 28 },
+  viewport: { axes: 'x' },
+} satisfies NativeChartOptions<'gantt'>;
+```
+
+Tasks support milestones, progress, summary rows and dependencies. Use `layout.firstRow` to page through a schedule in a fixed-height chart. An app can change a schedule by updating its data. Native currently uses a horizontal time or numeric axis.
 
 ### Select a historical range
 

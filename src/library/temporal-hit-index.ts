@@ -46,10 +46,10 @@ export class TemporalHitIndex {
           const distance = (x - point.x) ** 2 + (y - point.y) ** 2;
           const contains = hit.type === 'circle' ? (x - hit.cx) ** 2 + (y - hit.cy) ** 2 <= Math.max(hit.radius, tolerance) ** 2
             : hit.type === 'polygon' && (containsPolygon(hit, x, y)||this.roundedPolygonAnchors&&touchesRoundedEdge(hit.vertices,x,y));
-          // Expanded touch targets may overlap adjacent flame rows. Stay in the
+          // Expanded touch targets may overlap adjacent schedule rows. Stay in the
           // row being touched before comparing interval centres within that row.
           const rowDistance = Math.abs(y - point.y);
-          if (contains && (this.scene.family === 'flame'
+          if (contains && (this.scene.family === 'flame' || this.scene.family === 'gantt'
             ? rowDistance < rowScore || rowDistance === rowScore && distance < score
             : distance < score)) {selected = point; score = distance; rowScore = rowDistance;}
         }

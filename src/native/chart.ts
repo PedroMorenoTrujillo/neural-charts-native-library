@@ -414,7 +414,7 @@ export class NativeChart {
     return labels;
   });
   protected readonly barLabels=computed(()=>barCategoryLabels(this.ownedScene()));
-  protected readonly temporalYAxis=computed(()=>this.scene().family==='flame'||this.scene().family==='xrange'||this.scene().family==='timeline');
+  protected readonly temporalYAxis=computed(()=>this.scene().family==='flame'||this.scene().family==='xrange'||this.scene().family==='timeline'||this.scene().family==='gantt');
   protected readonly horizontalBars=computed(()=>this.scene().family==='bar'||this.scene().family==='bullet'&&this.scene().bulletOrientation==='horizontal');
   protected readonly categoryYAxis=computed(()=>this.horizontalBars()||this.temporalYAxis()||this.scene().family==='heatmap');
   protected readonly valueAxisWidth=computed(()=>{

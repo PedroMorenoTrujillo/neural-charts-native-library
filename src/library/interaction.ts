@@ -61,7 +61,7 @@ export class NativeChartSession {
     this.heatmap=this.scene.heatmap?new HeatmapHitIndex(this.scene.heatmap.layout.rows,this.scene.heatmap.layout.columns,this.scene.heatmap.data,this.scene.observations,scene.width,scene.height):null;
     this.venn=scene.venn?new VennHitIndex(this.scene.venn!.layout.circles,this.scene.observations.filter(point=>point.venn?.geometry==='placed').map(point=>({mask:point.venn!.mask,point})),scene.width,scene.height):null;
     this.contours=scene.family==='contour'?new ContourHitIndex(this.currentScene):null;
-    this.temporal=['regression','flame','violin','bullet','variwide','xrange','timeline'].includes(scene.family)?new TemporalHitIndex(this.currentScene,scene.family==='bullet'||scene.family==='variwide'):null;
+    this.temporal=['regression','flame','violin','bullet','variwide','xrange','timeline','gantt'].includes(scene.family)?new TemporalHitIndex(this.currentScene,scene.family==='bullet'||scene.family==='variwide'):null;
     if(scene.family==='lollipop'||scene.family==='dumbbell'){
       for(const series of this.scene.series)for(const circle of series.circles??[]){
         if(circle.pointId===undefined)continue;

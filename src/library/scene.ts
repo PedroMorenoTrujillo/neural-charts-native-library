@@ -11,6 +11,7 @@ import {ownTilemapScene,ownTilemapCells,ownTilemapPoint,tilemapCellsSvg} from '.
 import {ownContourSource,ownContourPoint,validateContourScene} from './contour-scene.js';
 import {relationshipFamily,ownRelationshipPoint,validateRelationshipScene,relationshipAnnotations} from './relationship-scene.js';
 import {ownTemporalObservation,ownTemporalSource} from './temporal-scene.js';
+import {ganttConnectorSvg,ownGantt} from './gantt-scene.js';
 import {ownPictorialScene,ownPictorialPoint} from './pictorial-scene.js';
 import {ownPictorialHit} from './pictorial-hit.js';
 import {ownPolygon} from './polygon-hit.js';
@@ -54,8 +55,8 @@ function ownFinancialValue(point:NonNullable<Observation['financial']>,family:Ch
 
 export function ownScene(input: NativeScene): NativeScene {
   if (owned.has(input)) return input;
-  if (input.observations.length > 10000 || input.series.length > 16 || (input.legend?.length??0)>16 || input.grid.length > (input.family==='xrange'?256:32) || input.labels.length > 64
-    || (input.annotations?.length ?? 0)>(['sankey','timeline'].includes(input.family)?128:64) || (input.yLabels?.length??0)>(input.family==='xrange'?256:64)
+  if (input.observations.length > 10000 || input.series.length > 16 || (input.legend?.length??0)>16 || input.grid.length > (input.family==='xrange'?256:input.family==='gantt'?512:32) || input.labels.length > 64
+    || (input.annotations?.length ?? 0)>(['sankey','timeline'].includes(input.family)?128:64) || (input.yLabels?.length??0)>(input.family==='xrange'?256:input.family==='gantt'?512:64)
     || input.series.reduce((n,s)=>n+(s.circles?.length??0)+(s.bars?.length??0),0)>10000
     || input.series.some(s => (s.circles?.length ?? 0)>10000 || (s.bars?.length ?? 0) > 10000 || ((s.path?.length ?? 0)+(s.areaPath?.length??0)+(s.nodePath?.length??0)) > 1000000)) {
     throw new Error('Unbounded native scene');
@@ -91,6 +92,7 @@ export function ownScene(input: NativeScene): NativeScene {
     ...ownPictorialScene(input),
     ...ownTilemapScene(input),
     ...ownTemporalSource(input),
+    ...(input.family==='gantt'||input.gantt!==undefined?{gantt:ownGantt(input)}:{}),
     schema: input.schema, family: input.family, title: input.title, description: input.description,
     unit: input.unit, width: input.width, height: input.height,
     ...(input.clip?{clip:{x:input.clip.x,y:input.clip.y,width:input.clip.width,height:input.clip.height}}:{}),
@@ -122,10 +124,10 @@ export function ownScene(input: NativeScene): NativeScene {
   if(scene.clip&&(!['sankey','treegraph','organization','networkgraph','packedbubble'].includes(scene.family)||!finite(scene.clip.x,scene.clip.y,scene.clip.width,scene.clip.height)||scene.clip.x<0||scene.clip.y<0||scene.clip.width<=0||scene.clip.height<=0||scene.clip.x+scene.clip.width>scene.width||scene.clip.y+scene.clip.height>scene.height))throw Error('Invalid plot clip');
   const summary=scene.distribution;
   if(summary&&(!['histogram','bellcurve'].includes(scene.family)||summary.derived!==true||!Number.isInteger(summary.sampleCount)||summary.sampleCount<0||summary.sampleCount>10000||summary.mean!==undefined&&!Number.isFinite(summary.mean)||summary.sampleStandardDeviation!==undefined&&(!Number.isFinite(summary.sampleStandardDeviation)||summary.sampleStandardDeviation<0)))throw Error('Invalid distribution summary');
-  if (scene.schema !== 'nc-native-scene/0' || !['candlestick','ohlc','fan','regression','flame','violin','dendrogram','parallel','heatmap','venn','wordcloud','pictorial','tilemap','contour','dependencywheel','arcdiagram','chord','bullet','variwide','xrange','timeline','sankey','vector','windbarb','networkgraph','packedbubble','sunburst','treegraph','organization','variablepie','item','polygon','areaspline','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','histogram','bellcurve','funnel','pyramid','pareto','radar','polar','windrose','radialbar','treemap','waterfall','line','area','streamgraph','areaspline','spline','mixed','scatter','column','bar','pie','donut','gauge','bubble'].includes(scene.family)
+  if (scene.schema !== 'nc-native-scene/0' || !['gantt','candlestick','ohlc','fan','regression','flame','violin','dendrogram','parallel','heatmap','venn','wordcloud','pictorial','tilemap','contour','dependencywheel','arcdiagram','chord','bullet','variwide','xrange','timeline','sankey','vector','windbarb','networkgraph','packedbubble','sunburst','treegraph','organization','variablepie','item','polygon','areaspline','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','histogram','bellcurve','funnel','pyramid','pareto','radar','polar','windrose','radialbar','treemap','waterfall','line','area','streamgraph','areaspline','spline','mixed','scatter','column','bar','pie','donut','gauge','bubble'].includes(scene.family)
     || !finite(scene.width, scene.height) || scene.width <= 0 || scene.height <= 0
     || scene.width > 10000 || scene.height > 10000 || scene.observations.length > 10000
-    || scene.series.length > 16 || scene.grid.length > (scene.family==='xrange'?256:32) || scene.labels.length > 64
+    || scene.series.length > 16 || scene.grid.length > (scene.family==='xrange'?256:scene.family==='gantt'?512:32) || scene.labels.length > 64
     || !text(scene.title, scene.family==='pictorial'?512:scene.family==='tilemap'?512:200) || !text(scene.description, scene.family==='pictorial'?2048:scene.family==='tilemap'?2048:1000) || !text(scene.unit, 64)
     || scene.series.reduce((n, s) => n + ((s.path?.length ?? 0)+(s.areaPath?.length??0)+(s.nodePath?.length??0)), 0) > 2000000) {
     throw new Error('Unsupported or unbounded native scene');
@@ -156,7 +158,7 @@ export function ownScene(input: NativeScene): NativeScene {
     if(s.fill!==undefined && typeof s.fill!=='boolean') throw new Error('Invalid fill');
     for(const c of s.circles??[]){if(c.pointId===undefined)legacyPointSeries.add(s.id);primitiveId(s.id,c.pointId,'circle');if(!validCircle(c))throw new Error('Invalid circle');}
     if(s.path)validateNativePath(s.path,scene.width,scene.height);
-    if(s.nodePath!==undefined){if(!relationshipFamily(scene.family)||typeof s.nodePath!=='string'||s.nodePath.length>1000000||!path.test(s.nodePath))throw Error('Invalid relationship node path');validateNativePath(s.nodePath,scene.width,scene.height);}
+    if(s.nodePath!==undefined){if((!relationshipFamily(scene.family)&&scene.family!=='gantt')||typeof s.nodePath!=='string'||s.nodePath.length>1000000||!path.test(s.nodePath))throw Error('Invalid relationship node path');validateNativePath(s.nodePath,scene.width,scene.height);}
     if(s.areaPath!==undefined){if(!['fan','violin','pictorial','dependencywheel','arcdiagram','chord','sankey','vector','windbarb','polygon','radar','area','streamgraph','areaspline','arearange','areasplinerange','mixed'].includes(scene.family)||typeof s.areaPath!=='string'||s.areaPath.length>1000000||!path.test(s.areaPath))throw Error('Invalid area path');validateNativePath(s.areaPath,scene.width,scene.height);}
     if ((s.bars?.length ?? 0) > 10000) throw new Error('Unbounded bars');
     for (const r of s.bars ?? []) {
@@ -226,7 +228,7 @@ export function ownScene(input: NativeScene): NativeScene {
   for (const l of scene.labels) if (!finite(l.x) || l.x < 0 || l.x > scene.width || !text(l.label,scene.family==='heatmap'?512:['pictorial','bullet','variwide'].includes(scene.family)?256:128)) throw new Error('Invalid label');
   for(const a of scene.annotations??[])if(!finite(a.x,a.y)||a.x<0||a.x>scene.width||a.y<0||a.y>scene.height||!text(a.text,200)||!['value','label'].includes(a.role))throw new Error('Invalid annotation');
   const labelIds=new Set<string>();
-  for(const l of scene.yLabels??[]){if(!text(l.id,['bullet','variwide','xrange','timeline'].includes(scene.family)?256:128)||!l.id||labelIds.has(l.id)||!finite(l.y)||l.y<0||l.y>scene.height||!text(l.label,scene.family==='heatmap'?512:['bullet','variwide','xrange'].includes(scene.family)?256:128))throw new Error('Invalid category label');labelIds.add(l.id);}
+  for(const l of scene.yLabels??[]){if(!text(l.id,['bullet','variwide','xrange','timeline','gantt'].includes(scene.family)?256:128)||!l.id||labelIds.has(l.id)||!finite(l.y)||l.y<0||l.y>scene.height||!text(l.label,scene.family==='heatmap'||scene.family==='gantt'?512:['bullet','variwide','xrange'].includes(scene.family)?256:128))throw new Error('Invalid category label');labelIds.add(l.id);}
   // Deep freeze only owned data. Consumer objects and arrays remain untouched.
   const freeze = (value: object): void => {
     for (const child of Object.values(value)) if (child && typeof child === 'object') freeze(child);
@@ -247,7 +249,7 @@ export function sameScenePaint(a:NativeScene,b:NativeScene):boolean{
 }
 export function sceneMotionSignature(scene:NativeScene):string{
   scene=ownScene(scene);const revision=revisions.get(scene)!;
-  return revision.motion??=JSON.stringify({series:scene.series.map(({path,areaPath,nodePath,bars,circles,fill,cells,textGlyphs})=>({path,areaPath,nodePath,bars,circles,fill,cells,textGlyphs})),bulletBands:scene.bulletBands,bulletTargets:scene.bulletTargets});
+  return revision.motion??=JSON.stringify({series:scene.series.map(({path,areaPath,nodePath,bars,circles,fill,cells,textGlyphs})=>({path,areaPath,nodePath,bars,circles,fill,cells,textGlyphs})),bulletBands:scene.bulletBands,bulletTargets:scene.bulletTargets,ganttDependencies:scene.gantt?.dependencies});
 }
 
 /** Update bounded presentation without planning, copying geometry or rebuilding hit indices. */
@@ -403,6 +405,8 @@ export function sceneSvg(scene: NativeScene, gridColor: string, viewport?: Reado
   // NgIcon preserves its viewBox aspect ratio. Match the actual native viewport,
   // then transform plot-local geometry so axes and hit coordinates stay aligned.
   const relationshipNodes=relationshipFamily(scene.family)?paintSeries.map(s=>`<path d="${s.nodePath??''}" fill="${s.color}"/>`+(s.circles??[]).filter(c=>c.radius>0).map(c=>`<circle cx="${c.cx}" cy="${c.cy}" r="${c.radius}" fill="${paintColor(s.id,s.color,c.pointId)}"/>`).join('')).join(''):'';
+  const ganttMilestones=scene.family==='gantt'?paintSeries.map(s=>s.nodePath?`<path d="${s.nodePath}" fill="${s.color}"/>`:'').join(''):'';
+  const ganttDependencies=scene.gantt?.dependencies.map(link=>ganttConnectorSvg(link,connectorColor,Math.sqrt(transform.sx*transform.sy))).join('')??'';
   const sourceClip=['sankey','treegraph','organization','networkgraph','packedbubble'].includes(scene.family)?scene.clip:undefined;
   // Paint may extend by half a node's stroke plus a physical antialias pixel.
   // Keep the data window untouched and retain clipping of off-window nodes.
@@ -410,5 +414,5 @@ export function sceneSvg(scene: NativeScene, gridColor: string, viewport?: Reado
   const clip=sourceClip?{x:sourceClip.x-bleed,y:sourceClip.y-bleed,width:sourceClip.width+2*bleed,height:sourceClip.height+2*bleed}:undefined;
   const clipId=clip?'nc-plot-'+[clip.x,clip.y,clip.width,clip.height].join('_').replace(/\./g,'d'):'';
   const definition=clip?`<defs><clipPath id="${clipId}"><rect x="${clip.x}" y="${clip.y}" width="${clip.width}" height="${clip.height}"/></clipPath></defs>`:'';
-  return `<svg viewBox="0 0 ${width} ${height}">${definition}<g transform="${offset}scale(${transform.sx} ${transform.sy})"${clip?` clip-path="url(#${clipId})"`:''}>${options.layer==='series'?'':background+bandBackground+grid}${areaFills}${series}${relationshipNodes}${options.layer==='series'?'':decorations}</g>${markers}${options.layer==='series'?'':referencePaint(scene.references,transform)}</svg>`;
+  return `<svg viewBox="0 0 ${width} ${height}">${definition}<g transform="${offset}scale(${transform.sx} ${transform.sy})"${clip?` clip-path="url(#${clipId})"`:''}>${options.layer==='series'?'':background+bandBackground+grid}${areaFills}${series}${relationshipNodes}${ganttDependencies}${ganttMilestones}${options.layer==='series'?'':decorations}</g>${markers}${options.layer==='series'?'':referencePaint(scene.references,transform)}</svg>`;
 }

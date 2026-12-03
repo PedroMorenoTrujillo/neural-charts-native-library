@@ -4,9 +4,9 @@ const validText=(value:unknown,max:number):value is string=>typeof value==='stri
 const numeric=(...values:number[]):boolean=>values.every(Number.isFinite);
 /** Copy temporal source semantics independently of rendered pixel coordinates. */
 export function ownTemporalObservation(point:Observation,family:ChartFamily):Pick<Observation,'interval'|'event'>{
-  if(family==='flame'||family==='xrange'||point.interval!==undefined){
+  if(family==='flame'||family==='xrange'||family==='gantt'||point.interval!==undefined){
     const v=point.interval;
-    if(family!=='flame'&&family!=='xrange'||!v||point.event!==undefined||!['linear','time'].includes(v.type)||!validText(v.rowId,256)||!v.rowId||!validText(v.rowLabel,256)||!numeric(v.start,v.end,v.duration)||v.end<v.start||v.duration!==v.end-v.start||point.value!==v.duration||point.xValue!==v.start||v.completed!==undefined&&v.completed!==null&&(!Number.isFinite(v.completed)||v.completed<0||v.completed>1)||v.type==='time'&&(!Number.isInteger(v.start)||!Number.isInteger(v.end)||Math.abs(v.start)>8.64e15||Math.abs(v.end)>8.64e15))throw Error('Invalid interval semantics');
+    if(family!=='flame'&&family!=='xrange'&&family!=='gantt'||!v||point.event!==undefined||!['linear','time'].includes(v.type)||!validText(v.rowId,256)||!v.rowId||!validText(v.rowLabel,256)||!numeric(v.start,v.end,v.duration)||v.end<v.start||v.duration!==v.end-v.start||point.value!==v.duration||point.xValue!==v.start||v.completed!==undefined&&v.completed!==null&&(!Number.isFinite(v.completed)||v.completed<0||v.completed>1)||v.type==='time'&&(!Number.isInteger(v.start)||!Number.isInteger(v.end)||Math.abs(v.start)>8.64e15||Math.abs(v.end)>8.64e15))throw Error('Invalid interval semantics');
     return {interval:{type:v.type,rowId:v.rowId,rowLabel:v.rowLabel,start:v.start,end:v.end,duration:v.duration,...(v.completed===undefined?{}:{completed:v.completed})}};
   }
   if(family==='timeline'||point.event!==undefined){
