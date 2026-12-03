@@ -1,3 +1,4 @@
+import {isNativeFinancialFamily,isNativeFinancialIndicator} from './financial-families.js';
 import {AnnularSectorHitIndex} from './annular-hit.js';
 import {HeatmapHitIndex} from './heatmap-hit.js';
 import {VennHitIndex} from './venn-hit.js';
@@ -71,7 +72,7 @@ export class NativeChartSession {
       this.glyphPoints=this.scene.observations.filter(p=>!!p.stem||this.glyphCircles.has(identityKey(p.id))).sort((a,b)=>a.x-b.x);
     }
     this.tiles=(scene.family==='treemap'||scene.family==='organization')?new TileIndex(this.currentScene):null;
-    if(contentMode==='shared'&&(!['fan','parallel','bullet','streamgraph','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','pareto','line','area','streamgraph','areaspline','spline','mixed','column','bar'].includes(scene.family)||scene.observations.some(p=>!p.group)))throw new Error('Shared tooltip requires semantic groups on line, column or bar observations');
+    if(contentMode==='shared'&&(!isNativeFinancialIndicator(scene.family)&&!['fan','parallel','bullet','streamgraph','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','pareto','line','area','streamgraph','areaspline','spline','mixed','column','bar'].includes(scene.family)||scene.observations.some(p=>!p.group)))throw new Error('Shared tooltip requires semantic observation groups');
     this.scene.observations.forEach((p,i)=>this.positions.set(identityKey(p.id),i));
     if(scene.family==='mixed' && contentMode==='point'){
       this.mixedColumns=new Map();
@@ -85,7 +86,7 @@ export class NativeChartSession {
     this.active=initial;this.selected=initial?.id??null;
     this.listener = listener;
     const groups = new Map<number, Observation[]>();
-    for (const p of ['candlestick','ohlc','fan','bullet','streamgraph','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','histogram','bellcurve','pareto','waterfall','line','area','streamgraph','areaspline','spline','mixed','column','bar'].includes(this.scene.family)?this.scene.observations:[]) {
+    for (const p of (isNativeFinancialFamily(this.scene.family)||['fan','bullet','streamgraph','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','histogram','bellcurve','pareto','waterfall','line','area','streamgraph','areaspline','spline','mixed','column','bar'].includes(this.scene.family))?this.scene.observations:[]) {
       let coordinate = contentMode==='shared'?p.group!.coordinate:(this.scene.family==='bar'||this.scene.family==='bullet'&&this.scene.bulletOrientation==='horizontal')?p.y:p.x;
       // Co-located mixed marks share one bucket even if rectangle arithmetic rounds differently.
       if (scene.family === 'mixed' && p.group && Math.abs(coordinate - p.group.coordinate) < 1e-8) {

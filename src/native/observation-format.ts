@@ -21,6 +21,7 @@ export function observationUnit(point:Observation,family:ChartFamily,unit:string
   return (family==='flame'||family==='xrange'||family==='gantt')&&point.interval?.type==='time'||family==='timeline'&&point.event?.type==='time'?'':point.valueUnit??unit;
 }
 export function observationValue(point:Observation,family:ChartFamily,format:(value:number)=>string,locale:'en'|'es'='en'):string{
+  if(point.financial?.components)return format(point.value);
   if(point.financial)return (locale==='es'?'Cierre: ':'Close: ')+format(point.financial.close??point.value);
   if(point.fan?.type==='interval')return format(point.fan.low)+' – '+format(point.fan.high);
   if(point.regression?.type==='fit')return (locale==='es'?'Estimación: ':'Estimate: ')+format(point.value);
@@ -43,14 +44,23 @@ export function observationValue(point:Observation,family:ChartFamily,format:(va
     ?format(point.lowValue)+' – '+format(point.highValue):format(point.value);
 }
 
+const financialComponentNames:Readonly<Record<string,readonly [string,string]>>={
+  upper:['Upper','Superior'],middle:['Middle','Media'],lower:['Lower','Inferior'],
+  up:['Up','Alcista'],down:['Down','Bajista'],signal:['Signal','Señal'],histogram:['Histogram','Histograma'],
+  conversion:['Conversion','Conversión'],base:['Base','Base'],spanA:['Span A','Tramo A'],spanB:['Span B','Tramo B'],lagging:['Lagging','Retardo'],
+};
+
 function financialDetails(point:Observation['financial'],format:(value:number)=>string,locale:'en'|'es'):readonly string[]{
   if(!point)return [];
   const es=locale==='es';
   const display=(value:number|null)=>value===null?'—':format(value);
+  const components=Object.entries(point.components??{});
   return [
+    ...(components.length>1?components.map(([key,value])=>(Object.hasOwn(financialComponentNames,key)?financialComponentNames[key]![es?1:0]:key.toUpperCase())+': '+display(value)):[]),
     (es?'Apertura: ':'Open: ')+display(point.open),
     (es?'Máximo: ':'High: ')+display(point.high),
     (es?'Mínimo: ':'Low: ')+display(point.low),
+    ...(point.components?[(es?'Cierre: ':'Close: ')+display(point.close)]:[]),
     ...(point.volume==null?[]:[(es?'Volumen: ':'Volume: ')+format(point.volume)]),
   ];
 }

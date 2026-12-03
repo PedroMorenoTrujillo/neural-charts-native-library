@@ -14,7 +14,7 @@ export function financialObservations(points:readonly PlanObservation[]):readonl
 }
 
 export function clipFinancialSeries(series:PlanSeries,plot:Plot,visible:ReadonlySet<string>):PlanSeries{
-  const {commands,bars,...rest}=series;
+  const {commands,bars,circles,parts,...rest}=series;
   const right=plot.x+plot.width,bottom=plot.y+plot.height;
   const clippedCommands:PlanCommand[]=[];
   // Core emits each price stem and each OHLC tick as a separate M/L pair.
@@ -26,13 +26,21 @@ export function clipFinancialSeries(series:PlanSeries,plot:Plot,visible:Readonly
     const to={type:'L' as const,x:Math.max(plot.x,Math.min(right,end.x)),y:Math.max(plot.y,Math.min(bottom,end.y))};
     if(from.x!==to.x||from.y!==to.y)clippedCommands.push(from,to);
   }
-  const clippedBars:PlanBar[]=[];
-  for(const bar of bars??[]){
-    const x=Math.max(plot.x,bar.x),y=Math.max(plot.y,bar.y);
-    const width=Math.min(right,bar.x+bar.width)-x,height=Math.min(bottom,bar.y+bar.height)-y;
-    if(width<=0||height<=0)continue;
-    const {pointId,...geometry}=bar;
-    clippedBars.push({...geometry,x,y,width,height,...(pointId!==undefined&&visible.has(pointId)?{pointId}:{})});
-  }
-  return {...rest,...(clippedCommands.length?{commands:clippedCommands}:{}),...(clippedBars.length?{bars:clippedBars}:{})};
+  const clipBars = (source: readonly PlanBar[]): PlanBar[] => {
+    const clipped: PlanBar[] = [];
+    for (const {pointId, ...bar} of source) {
+      const x = Math.max(plot.x, bar.x), y = Math.max(plot.y, bar.y);
+      const width = Math.min(right, bar.x + bar.width) - x, height = Math.min(bottom, bar.y + bar.height) - y;
+      if (width > 0 && height > 0) clipped.push({...bar, x, y, width, height, ...(pointId !== undefined && visible.has(pointId) ? {pointId} : {})});
+    }
+    return clipped;
+  };
+  const clippedBars = bars ? clipBars(bars) : [];
+  const clippedCircles = circles?.filter(({cx, cy}) => cx >= plot.x && cx <= right && cy >= plot.y && cy <= bottom);
+  return {...rest,
+    ...(clippedCommands.length ? {commands:clippedCommands} : {}),
+    ...(clippedBars.length ? {bars:clippedBars} : {}),
+    ...(clippedCircles?.length ? {circles:clippedCircles} : {}),
+    ...(parts ? {parts:parts.map(part => part.bars ? {...part, bars:clipBars(part.bars)} : part)} : {}),
+  };
 }

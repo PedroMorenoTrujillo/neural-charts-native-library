@@ -1,4 +1,5 @@
 import {pictorialShapeIssue} from './pictorial-options.js';
+import {isNativeFinancialIndicator} from '../library/financial-families.js';
 import {chartCapabilities,isChartFamily,supportsDataLabelLayout,supportsReferenceAxis} from '../library/chart-capabilities.js';
 import type {NativeChartData,NativeChartOptions} from './data-options.js';
 import type {NativePlanningResult} from './plan.js';
@@ -160,10 +161,11 @@ function validate(value:unknown,rule:Rule,path:string,longSeries=false):Diagnost
   }
   return null;
 }
-export function optionsDiagnostic(data:NativeChartData,options:NativeChartOptions):Diagnostic|null{
+export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagnostic|null{
   const family=data&&typeof data==='object'?Object.getOwnPropertyDescriptor(data,'type')?.value:undefined;
-  const error=validate(options,rules,'options',family==='pictorial'||family==='venn');if(error)return error;
-  if(!options||typeof options!=='object')return invalid('options');
+  const error=validate(rawOptions,rules,'options',family==='pictorial'||family==='venn');if(error)return error;
+  if(!rawOptions||typeof rawOptions!=='object')return invalid('options');
+  const options=rawOptions as NativeChartOptions;
   if(isChartFamily(family)){
     if(options.appearance?.dataLabelLayout!==undefined&&!supportsDataLabelLayout(family))return invalid('options.appearance.dataLabelLayout','This chart uses its own data label layout.');
     if(options.appearance?.axisLabelLayout!==undefined&&chartCapabilities[family].axes!=='cartesian')return invalid('options.appearance.axisLabelLayout','This option applies to Cartesian axes.');
@@ -326,7 +328,7 @@ export function optionsDiagnostic(data:NativeChartData,options:NativeChartOption
   if(family==='parallel'&&options.format)return invalid('options.format','Each dimension declares its own unit in data.axes.');
   if(options.format&&['gauge','vector','windbarb'].includes(family))return invalid('options.format','This type uses its source unit; wind speeds are always m/s.');
   if(family==='gauge'&&options.appearance?.series?.some(series=>series.id!=='reading'))return invalid('options.appearance.series','Gauge appearance configures the reading ID. Semantic band colors belong to data.bands.');
-  if(options.tooltip?.content==='shared'&&!['fan','parallel','bullet','streamgraph','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','pareto','line','area','streamgraph','areaspline','spline','mixed','column'].includes(family))return invalid('options.tooltip.content','Shared detail requires line or column/bar data.');
+  if(options.tooltip?.content==='shared'&&!isNativeFinancialIndicator(family)&&!['fan','parallel','bullet','streamgraph','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','pareto','line','area','streamgraph','areaspline','spline','mixed','column'].includes(family))return invalid('options.tooltip.content','Shared detail requires line or column/bar data.');
   if(options.tooltip?.crosshair!==undefined&&!['fan','regression','bullet','variwide','xrange','timeline','vector','windbarb','polygon','streamgraph','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','histogram','bellcurve','pareto','waterfall','line','area','streamgraph','areaspline','spline','mixed','scatter','column','bubble'].includes(family))return invalid('options.tooltip.crosshair');
   if(options.appearance?.markers!==undefined&&!['fan','regression','pareto','radar','line','area','areaspline','spline','mixed'].includes(family)||options.appearance?.lineWidth!==undefined&&!['fan','regression','violin','dendrogram','parallel','contour','pareto','radar','line','area','areaspline','spline','mixed'].includes(family))return invalid('options.appearance','Markers and line width apply only to lines.');
   if(options.appearance?.dataLabels!==undefined&&family==='gauge')return invalid('options.appearance.dataLabels');

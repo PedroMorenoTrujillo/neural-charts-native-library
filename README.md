@@ -81,6 +81,22 @@ const priceOptions = {
 
 Bind `prices` and `priceOptions` to `<neu-c-chart>`. Core calculates the price geometry and Native provides the selection and zoom controls.
 
+### Calculate financial indicators
+
+Financial indicators use the same source price series as candlesticks. Use `NativeFinancialIndicatorData<'macd'>` to define a MACD chart. Its `parameters` can set the short, long and signal periods. The shared Core calculates the indicator values, including warm-up periods, and Native paints the lines or bars.
+
+```ts
+import type { NativeFinancialIndicatorData } from '@neural-charts/native';
+
+const macd = {
+  ...prices,
+  type: 'macd',
+  parameters: { shortPeriod: 8, longPeriod: 20, signalPeriod: 4 },
+} satisfies NativeFinancialIndicatorData<'macd'>;
+```
+
+Supply enough OHLC samples for the longest period. Indicators that use traded volume, including VWAP, also need `volume`. Tooltips show the calculated reading and the source prices.
+
 ### Display a Gantt schedule
 
 Bind a `NativeGanttData` object to the chart and use `NativeChartOptions<'gantt'>` for the layout.
