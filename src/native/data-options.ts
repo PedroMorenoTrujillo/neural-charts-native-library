@@ -214,7 +214,7 @@ export interface NativeAppearanceOptions<F extends ChartFamily=ChartFamily> {
   readonly subtitle?:NativeTextStyleOptions;
   readonly plotHeight?:number;
   /** Minimum data-area width in logical pixels, 0–1600. Surrounding content stays fixed. */
-  readonly minPlotWidth?:F extends 'fan'|'regression'|'flame'|'violin'|'parallel'|'heatmap'|'pictorial'|'contour'|'arcdiagram'|'bullet'|'variwide'|'xrange'|'timeline'|'vector'|'windbarb'|'polygon'|'lollipop'|'dumbbell'|'columnpyramid'|'boxplot'|'errorbar'|'arearange'|'areasplinerange'|'columnrange'|'histogram'|'bellcurve'|'pareto'|'waterfall'|'line'|'area'|'streamgraph'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble' ? number : never;
+  readonly minPlotWidth?:F extends 'fan'|'regression'|'flame'|'violin'|'parallel'|'heatmap'|'pictorial'|'contour'|'arcdiagram'|'bullet'|'variwide'|'xrange'|'timeline'|'gantt'|'vector'|'windbarb'|'polygon'|'lollipop'|'dumbbell'|'columnpyramid'|'boxplot'|'errorbar'|'arearange'|'areasplinerange'|'columnrange'|'histogram'|'bellcurve'|'pareto'|'waterfall'|'line'|'area'|'streamgraph'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble' ? number : never;
   readonly lineWidth?:F extends 'fan'|'regression'|'violin'|'dendrogram'|'parallel'|'contour'|'pareto'|'radar'|'line'|'area'|'areaspline'|'spline'|'mixed' ? number : never;
   readonly markers?:F extends 'fan'|'regression'|'pareto'|'radar'|'line'|'area'|'areaspline'|'spline'|'mixed' ? NativeMarkersOptions : never;
   readonly dataLabels?:F extends 'parallel'|'wordcloud'|'pictorial'|'tilemap'|'gauge' ? never : boolean;
