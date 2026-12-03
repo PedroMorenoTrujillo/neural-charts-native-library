@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {financialFamilies, planChart} from '@neural-charts/core/plan';
 import {NativeChartSession} from '../dist/library/index.js';
+import {chartEmptyState} from '../dist/library/empty-state.js';
 import {isNativeFinancialIndicator, nativeFinancialFamilies} from '../dist/library/financial-families.js';
 import {ownScene, sceneSvg} from '../dist/library/scene.js';
 import {planChartData} from '../dist/native/data-planning.js';
@@ -37,6 +38,8 @@ for (const family of financialFamilies.filter(isNativeFinancialIndicator)) {
       const series = native.scene.series[0];
       assert.deepEqual(series.financialParts.map(({key}) => key), planned.frame.series[0].parts.map(({key}) => key));
       assert.ok(series.financialParts.some(part => part.path || part.bars?.length) || series.circles.length);
+      assert.equal(chartEmptyState(native.scene,'en'),undefined);
+      assert.equal(chartEmptyState(native.scene,'es'),undefined);
       assert.deepEqual(native.scene.observations.map(({id,value,financial}) => ({id,value,financial})),
         planned.frame.observations.map(({id,value,financial}) => ({id,value,financial})));
       const svg = sceneSvg(native.scene, '#DFE5ED',undefined,false,{layer:'series'});
