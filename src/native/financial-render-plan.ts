@@ -2,7 +2,10 @@ import type {PlanBar,PlanCommand,PlanObservation,PlanSeries,PlanViewportState} f
 
 type Plot=NonNullable<PlanViewportState['plot']>;
 
-export function financialObservations(points:readonly PlanObservation[]):readonly PlanObservation[]{
+export function financialObservations(points:readonly PlanObservation[], ordinal:boolean):readonly PlanObservation[]{
+  // Several derived bricks can share one source timestamp but occupy different
+  // columns. Their source IDs stay available on the financial observation.
+  if (ordinal) return points.map(({group:_, ...point}) => point);
   const groups=new Map<string,NonNullable<PlanObservation['group']>>();
   return points.map(point=>{
     if(!point.group)return point;
@@ -13,12 +16,12 @@ export function financialObservations(points:readonly PlanObservation[]):readonl
   });
 }
 
-export function clipFinancialSeries(series:PlanSeries,plot:Plot,visible:ReadonlySet<string>):PlanSeries{
+export function clipFinancialSeries(series:PlanSeries,plot:Plot,visible:ReadonlySet<string>, usesPlotClip:boolean):PlanSeries{
   const {commands,bars,circles,parts,...rest}=series;
   const right=plot.x+plot.width,bottom=plot.y+plot.height;
   const clippedCommands:PlanCommand[]=[];
   // Core emits each price stem and each OHLC tick as a separate M/L pair.
-  for(let i=0;commands&&i+1<commands.length;i+=2){
+  for(let i=0;!usesPlotClip&&commands&&i+1<commands.length;i+=2){
     const start=commands[i]!,end=commands[i+1]!;
     if(start.type!=='M'||end.type!=='L')throw Error('Unsupported financial path command');
     if(Math.max(start.x,end.x)<plot.x||Math.min(start.x,end.x)>right||Math.max(start.y,end.y)<plot.y||Math.min(start.y,end.y)>bottom)continue;
@@ -37,8 +40,9 @@ export function clipFinancialSeries(series:PlanSeries,plot:Plot,visible:Readonly
   };
   const clippedBars = bars ? clipBars(bars) : [];
   const clippedCircles = circles?.filter(({cx, cy}) => cx >= plot.x && cx <= right && cy >= plot.y && cy <= bottom);
+  const path = usesPlotClip ? commands : clippedCommands;
   return {...rest,
-    ...(clippedCommands.length ? {commands:clippedCommands} : {}),
+    ...(path?.length ? {commands:path} : {}),
     ...(clippedBars.length ? {bars:clippedBars} : {}),
     ...(clippedCircles?.length ? {circles:clippedCircles} : {}),
     ...(parts ? {parts:parts.map(part => part.bars ? {...part, bars:clipBars(part.bars)} : part)} : {}),

@@ -11,14 +11,25 @@ const indicators = [
 ] as const satisfies readonly PlanFinancialFamily[];
 
 export type NativeFinancialIndicator = typeof indicators[number];
-export type NativeFinancialFamily = 'candlestick' | 'ohlc' | NativeFinancialIndicator;
-export const nativeFinancialFamilies = ['candlestick', 'ohlc', ...indicators] as const;
+const prices = ['candlestick', 'ohlc', 'hlc', 'heikinashi', 'hollowcandlestick', 'renko', 'pointandfigure'] as const satisfies readonly PlanFinancialFamily[];
+export type NativeFinancialPrice = typeof prices[number];
+export type NativeFinancialFamily = NativeFinancialPrice | NativeFinancialIndicator;
+export const nativeFinancialFamilies = [...prices, ...indicators] as const;
 const indicatorFamilies: ReadonlySet<string> = new Set(indicators);
+const financialFamilies: ReadonlySet<string> = new Set(nativeFinancialFamilies);
 
 export function isNativeFinancialIndicator(family: unknown): family is NativeFinancialIndicator {
   return typeof family === 'string' && indicatorFamilies.has(family);
 }
 
 export function isNativeFinancialFamily(family: unknown): family is NativeFinancialFamily {
-  return family === 'candlestick' || family === 'ohlc' || isNativeFinancialIndicator(family);
+  return typeof family === 'string' && financialFamilies.has(family);
+}
+
+export function isNativeFinancialOrdinal(family: unknown): family is 'renko' | 'pointandfigure' {
+  return family === 'renko' || family === 'pointandfigure';
+}
+
+export function usesDerivedCandles(family: unknown): family is 'heikinashi' | 'hollowcandlestick' | 'renko' {
+  return family === 'heikinashi' || family === 'hollowcandlestick' || family === 'renko';
 }

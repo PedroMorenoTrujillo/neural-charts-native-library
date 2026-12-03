@@ -22,6 +22,7 @@ export function observationUnit(point:Observation,family:ChartFamily,unit:string
 }
 export function observationValue(point:Observation,family:ChartFamily,format:(value:number)=>string,locale:'en'|'es'='en'):string{
   if(point.financial?.components)return format(point.value);
+  if(point.financial&&(family==='heikinashi'||family==='renko'||family==='pointandfigure'))return (locale==='es'?'Cierre calculado: ':'Calculated close: ')+format(point.value);
   if(point.financial)return (locale==='es'?'Cierre: ':'Close: ')+format(point.financial.close??point.value);
   if(point.fan?.type==='interval')return format(point.fan.low)+' – '+format(point.fan.high);
   if(point.regression?.type==='fit')return (locale==='es'?'Estimación: ':'Estimate: ')+format(point.value);
@@ -50,14 +51,14 @@ const financialComponentNames:Readonly<Record<string,readonly [string,string]>>=
   conversion:['Conversion','Conversión'],base:['Base','Base'],spanA:['Span A','Tramo A'],spanB:['Span B','Tramo B'],lagging:['Lagging','Retardo'],
 };
 
-function financialDetails(point:Observation['financial'],format:(value:number)=>string,locale:'en'|'es'):readonly string[]{
+function financialDetails(point:Observation['financial'],format:(value:number)=>string,locale:'en'|'es',family:ChartFamily):readonly string[]{
   if(!point)return [];
   const es=locale==='es';
   const display=(value:number|null)=>value===null?'—':format(value);
   const components=Object.entries(point.components??{});
   return [
     ...(components.length>1?components.map(([key,value])=>(Object.hasOwn(financialComponentNames,key)?financialComponentNames[key]![es?1:0]:key.toUpperCase())+': '+display(value)):[]),
-    (es?'Apertura: ':'Open: ')+display(point.open),
+    ...(family==='hlc'?[]:[(es?'Apertura: ':'Open: ')+display(point.open)]),
     (es?'Máximo: ':'High: ')+display(point.high),
     (es?'Mínimo: ':'Low: ')+display(point.low),
     ...(point.components?[(es?'Cierre: ':'Close: ')+display(point.close)]:[]),
@@ -69,7 +70,7 @@ function financialDetails(point:Observation['financial'],format:(value:number)=>
 export function directionalDetails(point:Observation,format:(value:number)=>string,locale:'en'|'es',unit='',family:ChartFamily='line',regression?:import('../library/contracts.js').NativeRegressionLayout):readonly string[]{
   return [
     ...regressionDetails(point,regression,format,locale),
-    ...financialDetails(point.financial,format,locale),
+    ...financialDetails(point.financial,format,locale,family),
     ...(point.fan?.type==='interval'?[(locale==='es'?'Cobertura declarada: ':'Declared coverage: ')+format(point.fan.coverage*100)+'%']:[]),
     ...(point.flame?[(locale==='es'?'Tiempo propio: ':'Self duration: ')+(point.interval?.type==='time'?utcDuration(point.flame.selfDuration,format,locale):format(point.flame.selfDuration)+(unit?' '+unit:'')),(locale==='es'?'Profundidad: ':'Depth: ')+format(point.flame.depth),(locale==='es'?'Llamadas hijas: ':'Child calls: ')+format(point.flame.childCount)]:[]),
     ...(point.violin?['Q1: '+format(point.violin.q1)+' · Q3: '+format(point.violin.q3),(locale==='es'?'Intervalo: ':'Range: ')+format(point.violin.minimum)+' – '+format(point.violin.maximum),(locale==='es'?'Media: ':'Mean: ')+format(point.violin.mean),(locale==='es'?'Muestras conocidas: ':'Known samples: ')+format(point.violin.sampleCount),(locale==='es'?'Desconocidas: ':'Unknown: ')+format(point.violin.missingCount),point.violin.bandwidth===null?(locale==='es'?'Muestra constante, sin dispersión inventada':'Constant sample, no invented spread'):(locale==='es'?'Ancho del núcleo: ':'Kernel bandwidth: ')+format(point.violin.bandwidth)+(unit?' '+unit:'')]:[]),

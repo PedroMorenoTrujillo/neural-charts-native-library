@@ -126,7 +126,7 @@ export type Observation = Readonly<{
   label: string;
   seriesName: string;
   value: number;
-  readonly financial?:Readonly<Pick<import('@neural-charts/core/financial').PlanFinancialValue,'open'|'high'|'low'|'close'|'volume'|'components'>>;
+  readonly financial?:Readonly<Pick<import('@neural-charts/core/financial').PlanFinancialValue,'open'|'high'|'low'|'close'|'volume'|'components'|'originalId'>>;
   readonly sankey?:(Readonly<{type:'node';incoming:number;outgoing:number}>|Readonly<{type:'link';from:string;to:string;fromLabel:string;toLabel:string}>)&Readonly<{geometryOmitted?:true}>;
   readonly interval?:Readonly<{type:'linear'|'time';rowId:string;rowLabel:string;start:number;end:number;duration:number;completed?:number|null}>;
   readonly event?:Readonly<{type:'linear'|'time';coordinate:number;title:string;description?:string}>;
@@ -152,7 +152,7 @@ export type Observation = Readonly<{
   computedKind?:'subtotal'|'total';
   group?: ObservationGroup;
 }>;
-export interface NativeBar {readonly pointId?:string;readonly x:number;readonly y:number;readonly width:number;readonly height:number;}
+export interface NativeBar {readonly pointId?:string;readonly x:number;readonly y:number;readonly width:number;readonly height:number;readonly direction?:'rising'|'falling';readonly hollow?:boolean;}
 export interface NativeCircle {readonly pointId?:string;readonly cx:number;readonly cy:number;readonly radius:number;}
 export interface NativeLegendItem {readonly id:string;readonly name:string;readonly color:string;readonly visible:boolean;}
 export interface NativeSeries {

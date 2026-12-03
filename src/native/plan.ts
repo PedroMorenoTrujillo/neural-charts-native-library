@@ -21,7 +21,7 @@ export type {PlanFunnelSpec,PlanPyramidSpec,PlanFunnelPoint} from '@neural-chart
 export type {PlanParetoSpec} from '@neural-charts/core/plan';
 import {hasPictorialFrameRoles,pictorialPaint} from './pictorial-paint.js';
 import {isChartFamily} from '../library/chart-capabilities.js';
-import {isNativeFinancialFamily,isNativeFinancialIndicator,type NativeFinancialIndicator} from '../library/financial-families.js';
+import {isNativeFinancialFamily,isNativeFinancialIndicator,isNativeFinancialOrdinal,type NativeFinancialIndicator,type NativeFinancialPrice} from '../library/financial-families.js';
 import type {PlanFinancialSpec} from '@neural-charts/core/financial';
 import {planChart, type PlanSpec as CorePlanSpec, type PlanOptions, type PlanCommand, type PlanResult,type PlanViewportState,type PlanObservation,type PlanTilemapFrame,type PlanWordCloudFrame,type PlanFrame,type PlanSeries} from '@neural-charts/core/plan';
 import type {NativeScene,ChartFamily,HitRegion} from '../library/contracts.js';
@@ -30,7 +30,11 @@ export type {PlanGanttSpec,PlanGanttTask,PlanGanttResource} from '@neural-charts
 /** Native support is explicit; future Core families are not exposed automatically. */
 type BaseFinancialPlan = Omit<PlanFinancialSpec,'family'|'parameters'>;
 export type NativeFinancialIndicatorPlan<F extends NativeFinancialIndicator = NativeFinancialIndicator> = BaseFinancialPlan & Readonly<{family:F;parameters?:PlanFinancialSpec['parameters']}>;
-export type NativeFinancialPlanSpec = NativeFinancialIndicatorPlan | (BaseFinancialPlan & Readonly<({family:'candlestick'} | {family:'ohlc'}) & {parameters?:never}>);
+type NativePricePlan = {[F in NativeFinancialPrice]: BaseFinancialPlan & Readonly<{
+  family:F;
+  parameters?:F extends 'renko'|'pointandfigure' ? PlanFinancialSpec['parameters'] : never;
+}>}[NativeFinancialPrice];
+export type NativeFinancialPlanSpec = NativeFinancialIndicatorPlan | NativePricePlan;
 export type PlanSpec=Extract<CorePlanSpec,{family:ChartFamily}>|NativeFinancialPlanSpec;
 export type {PlanRelationshipSpec,PlanRelationshipNode,PlanRelationshipLink,PlanRelationshipMetadata} from '@neural-charts/core/plan';
 import {ownScene} from '../library/scene.js';
@@ -96,7 +100,7 @@ export function planNativeChart(spec: PlanSpec, options: PlanOptions): NativePla
   const axes:unknown=Object.getOwnPropertyDescriptor(spec,'axes')?.value;
   const sourceX:unknown=axes&&typeof axes==='object'?Object.getOwnPropertyDescriptor(axes,'x')?.value:undefined;
   const timeAxis=!!sourceX&&typeof sourceX==='object'&&Object.getOwnPropertyDescriptor(sourceX,'type')?.value==='time';
-  const frame={...sourceFrame,labels:nativeLogAxisLabels(nativeTimeAxisLabels(sourceFrame.labels,viewport,timeAxis),options.scales?.x?.type==='log'),grid:nativeLogAxisLabels(sourceFrame.grid,options.scales?.y?.type==='log')},family=frame.family;
+  const frame={...sourceFrame,labels:nativeLogAxisLabels(nativeTimeAxisLabels(sourceFrame.labels,viewport,timeAxis&&!isNativeFinancialOrdinal(sourceFrame.family)),options.scales?.x?.type==='log'),grid:nativeLogAxisLabels(sourceFrame.grid,options.scales?.y?.type==='log')},family=frame.family;
   if(!isChartFamily(family))return {status:'invalid',diagnostic:{code:'INVALID_CONFIG',reason:'UNSUPPORTED_NATIVE_FAMILY',path:'frame.family',message:'This chart family is not supported by the native renderer.'}};
   try{
     const pathBudget={remaining:2000000};
@@ -116,7 +120,7 @@ export function planNativeChart(spec: PlanSpec, options: PlanOptions): NativePla
     }
     const financial=isNativeFinancialFamily(family);
     const indicator=isNativeFinancialIndicator(family);
-    const sourceObservations=financial?financialObservations(frame.observations):frame.observations;
+    const sourceObservations=financial?financialObservations(frame.observations,isNativeFinancialOrdinal(family)):frame.observations;
     const plot=financial?viewport?.plot:undefined;
     const seriesById=new Map<string,Set<string>>();
     if(plot)for(const point of sourceObservations){
@@ -124,7 +128,7 @@ export function planNativeChart(spec: PlanSpec, options: PlanOptions): NativePla
       points.add(point.id.pointId);
       seriesById.set(point.id.seriesId,points);
     }
-    const sourceSeries=plot?frame.series.map(series=>clipFinancialSeries(series,plot,seriesById.get(series.id)??new Set<string>())):frame.series;
+    const sourceSeries=plot?frame.series.map(series=>clipFinancialSeries(series,plot,seriesById.get(series.id)??new Set<string>(),family==='pointandfigure')):frame.series;
     const wordcloudFrame=frame.family==='wordcloud'?frame as PlanWordCloudFrame:undefined;
     const wordcloud=wordcloudFrame?{status:'ready' as const,fontKey:options.wordcloudText?.fontKey??'',data:wordcloudFrame.wordcloudData,layout:wordcloudFrame.wordcloudLayout}:undefined;
     if(!hasNativeHitRoles(sourceObservations,family))throw Error('Unsupported native hit geometry');
@@ -141,7 +145,7 @@ export function planNativeChart(spec: PlanSpec, options: PlanOptions): NativePla
     const fills=new Map(paint?.series.map(series=>[series.id,series.fillPath]));
     const pictorial=pictorialFrame&&paint?{backgroundPath:paint.backgroundPath,glyphs:pictorialFrame.pictorialGlyphs.map(({backgroundCommands,...glyph})=>glyph),data:pictorialFrame.pictorialData,layout:pictorialFrame.pictorialLayout}:undefined;
     const observations=family==='heatmap'?sourceObservations.map(p=>({...p,...(p.heatmap?{heatmap:{...p.heatmap,...(p.heatmap.color.type==='class'?{classLabel:classes.get(p.heatmap.color.classId)}:{})}}:{})})):family==='tilemap'?sourceObservations.map(p=>({...p,...(p.tilemap?{tilemap:{...p.tilemap,...(p.tilemap.color.type==='class'?{classLabel:classes.get(p.tilemap.color.classId)}:{})}}:{})})):['xrange','timeline'].includes(family)?sourceObservations.map(({group,...point})=>point):sourceObservations;
-    const scene=ownScene({...frame,...(indicator&&plot?{clip:plot}:{}),...(spec.family==='bullet'?{automaticBulletBands:(spec.bands??[]).filter(band=>band.color===undefined).map(band=>band.id)}:{}),...(family==='flame'?{annotations:flameNativeLabels(frame)}:{}),parallel:parallelFrame?{coordinates:parallelFrame.coordinates,axes:parallelFrame.axes,path:parallelFrame.commands.map(commandText).join('')}:undefined,family,schema:'nc-native-scene/0',observations,...(heatmap?{heatmap,...(!heatmap.layout.rows.length||!heatmap.layout.columns.length?{labels:[],yLabels:[]}:{} )}:{}),...(family==='venn'?{venn:{data:frame.vennData!,layout:frame.vennLayout!}}:{}),...(wordcloud?{wordcloud}:{}),...(pictorial?{pictorial}:{}),...(tilemap?{tilemap}:{}),...(['sankey','treegraph','organization','networkgraph','packedbubble'].includes(frame.family)&&viewport?{clip:viewport.plot}:{}),...(frame.polarGrid?{polarGrid:{...frame.polarGrid,rings:frame.polarGrid.rings.map(({commands,...ring})=>({...ring,...(frame.family==='windrose'&&Object.getOwnPropertyDescriptor(spec,'stacking')?.value==='percent'?{label:ring.label+'%'}:{}),...(commands?{path:commands.map(commandText).join('')}:{})}))}}:{}),...(frame.family==='waterfall'?{points:frame.observations.map(point=>({...point.id,color:point.color}))}:{}),series:sourceSeries.map((series,index)=>({
+    const scene=ownScene({...frame,...((indicator||family==='pointandfigure')&&plot?{clip:plot}:{}),...(spec.family==='bullet'?{automaticBulletBands:(spec.bands??[]).filter(band=>band.color===undefined).map(band=>band.id)}:{}),...(family==='flame'?{annotations:flameNativeLabels(frame)}:{}),parallel:parallelFrame?{coordinates:parallelFrame.coordinates,axes:parallelFrame.axes,path:parallelFrame.commands.map(commandText).join('')}:undefined,family,schema:'nc-native-scene/0',observations,...(heatmap?{heatmap,...(!heatmap.layout.rows.length||!heatmap.layout.columns.length?{labels:[],yLabels:[]}:{} )}:{}),...(family==='venn'?{venn:{data:frame.vennData!,layout:frame.vennLayout!}}:{}),...(wordcloud?{wordcloud}:{}),...(pictorial?{pictorial}:{}),...(tilemap?{tilemap}:{}),...(['sankey','treegraph','organization','networkgraph','packedbubble'].includes(frame.family)&&viewport?{clip:viewport.plot}:{}),...(frame.polarGrid?{polarGrid:{...frame.polarGrid,rings:frame.polarGrid.rings.map(({commands,...ring})=>({...ring,...(frame.family==='windrose'&&Object.getOwnPropertyDescriptor(spec,'stacking')?.value==='percent'?{label:ring.label+'%'}:{}),...(commands?{path:commands.map(commandText).join('')}:{})}))}}:{}),...(frame.family==='waterfall'?{points:frame.observations.map(point=>({...point.id,color:point.color}))}:{}),series:sourceSeries.map((series,index)=>({
       id:series.id,name:series.name,color:series.color,...(wordcloudFrame?{textGlyphs:wordcloudFrame.series.find(item=>item.id===series.id)?.textGlyphs??[]}:{}),...(series.cells?{cells:series.cells}:{}),
       ...seriesPaths(series,index,pathBudget,family==='pictorial'?fills.get(series.id)??'':undefined),
       ...(series.bars?{bars:series.bars}:{}),

@@ -1,4 +1,5 @@
 import type {PlanPictorialSpec} from '@neural-charts/core/plan';
+import {isNativeFinancialFamily,isNativeFinancialIndicator,isNativeFinancialOrdinal} from '../library/financial-families.js';
 import type {PlanTilemapSpec} from '@neural-charts/core/plan';
 import {chartCapabilities,isChartFamily} from '../library/chart-capabilities.js';
 import {planNativeChart,type PlanSpec,type PlanOptions,type PlanContourLevel,type PlanBulletBand,type NativePlanningResult} from './plan.js';
@@ -18,7 +19,7 @@ export function planChartData(data:NativeChartData,hiddenSeriesIds:readonly stri
   const type:unknown=descriptors['type']?.value;
   if(!isChartFamily(type)||type==='bar')return invalid('data.type','Expected a supported chart type.','INVALID_DATA_TYPE');
   if(type==='fan'){for(const key of ['centerName','centerColor'])if(Object.hasOwn(descriptors,key))return invalid('data.'+key);const bands=descriptors['bands']?.value;if(Array.isArray(bands)){if(bands.length>6)return invalid('data.bands','Maximum six uncertainty bands.','INPUT_LIMIT');for(let i=0;i<bands.length;i++){const b=Object.getOwnPropertyDescriptor(bands,String(i));if(b?.get||b?.set)return invalid('data.bands.'+i);if(b?.value&&Object.hasOwn(b.value,'color'))return invalid('data.bands.'+i+'.color');}}}
-  if((type==='candlestick'||type==='ohlc')&&Object.hasOwn(descriptors,'parameters'))return invalid('data.parameters','Financial indicators require their own chart types.');
+  if(isNativeFinancialFamily(type)&&!isNativeFinancialIndicator(type)&&!isNativeFinancialOrdinal(type)&&Object.hasOwn(descriptors,'parameters'))return invalid('data.parameters','Financial indicators require their own chart types.');
   if(type==='flame'&&Object.hasOwn(descriptors,'rowPadding'))return invalid('data.rowPadding','Use options.layout.rowPadding.');
   if(type==='violin'){for(const key of ['bandwidth','resolution','normalization','gapRatio'])if(Object.hasOwn(descriptors,key))return invalid('data.'+key,'Density settings belong to options.layout.');const groups=descriptors['groups']?.value;if(Array.isArray(groups)&&groups.length<=16)for(let i=0;i<groups.length;i++){const group=Object.getOwnPropertyDescriptor(groups,String(i))?.value;if(group&&Object.hasOwn(group,'color'))return invalid('data.groups.'+i+'.color');}}
   if(type==='dendrogram'&&Object.hasOwn(descriptors,'orientation'))return invalid('data.orientation','Use options.layout.orientation.');

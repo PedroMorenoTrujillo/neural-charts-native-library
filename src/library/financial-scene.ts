@@ -1,5 +1,5 @@
 import type {NativeBar, NativeScene, Observation} from './contracts.js';
-import {isNativeFinancialFamily, isNativeFinancialIndicator} from './financial-families.js';
+import {isNativeFinancialFamily, isNativeFinancialIndicator, isNativeFinancialOrdinal, usesDerivedCandles} from './financial-families.js';
 import {validateNativePath} from './path-validation.js';
 
 export interface NativeFinancialPart {
@@ -16,15 +16,38 @@ const finiteOrNull = (value: unknown): value is number | null => value === null 
 type Dimensions = Readonly<Pick<NativeScene,'family'|'width'|'height'>>;
 
 export function ownFinancialValue(point:NonNullable<Observation['financial']>, family:NativeScene['family']): NonNullable<Observation['financial']> {
-  const {open, high, low, close, volume, components} = point;
+  const {open, high, low, close, volume, components, originalId} = point;
   if (!isNativeFinancialFamily(family) || ![open, high, low, close, volume ?? null].every(finiteOrNull)) throw Error('Invalid financial observation');
+  if (originalId !== undefined && (!isNativeFinancialOrdinal(family) || typeof originalId !== 'string' || !originalId || originalId.length > 128)) throw Error('Invalid original price ID');
   if (components !== undefined) {
     if (!isNativeFinancialIndicator(family) || !components || typeof components !== 'object' || Array.isArray(components)) throw Error('Invalid indicator values');
     const values = Object.entries(Object.getOwnPropertyDescriptors(components));
     if (!values.length || values.length > 16 || values.some(([key, info]) => !partKey.test(key) || !finiteOrNull(info.value))) throw Error('Invalid indicator values');
     return {open, high, low, close, ...(volume === undefined ? {} : {volume}), components:Object.fromEntries(values.map(([key, info]) => [key, info.value]))};
   }
-  return {open, high, low, close, ...(volume === undefined ? {} : {volume})};
+  return {open, high, low, close, ...(volume === undefined ? {} : {volume}), ...(originalId === undefined ? {} : {originalId})};
+}
+
+export function ownCandleAppearance(bar: NativeBar, family: NativeScene['family']): Pick<NativeBar,'direction'|'hollow'> {
+  if (!usesDerivedCandles(family)) return {};
+  const {direction, hollow} = bar;
+  if (direction !== 'rising' && direction !== 'falling' || hollow !== undefined && (family !== 'hollowcandlestick' || hollow !== true || direction !== 'rising')) throw Error('Invalid financial candle style');
+  return {direction, ...(hollow ? {hollow:true as const} : {})};
+}
+
+export function derivedCandlesSvg(bars: readonly NativeBar[], surface: string, strokeWidth: number): string {
+  const dark = Number.parseInt(surface.slice(1,3),16) + Number.parseInt(surface.slice(3,5),16) + Number.parseInt(surface.slice(5,7),16) < 384;
+  const groups = [
+    {color:dark ? '#4ADE80' : '#15803D', hollow:false, commands:[] as string[]},
+    {color:dark ? '#FB7185' : '#BE123C', hollow:false, commands:[] as string[]},
+    {color:dark ? '#4ADE80' : '#15803D', hollow:true, commands:[] as string[]},
+  ];
+  for (const {x,y,width,height,direction,hollow} of bars) {
+    if (width > 0 && height > 0) groups[hollow ? 2 : direction === 'rising' ? 0 : 1]!.commands.push(`M${x} ${y}h${width}v${height}h${-width}Z`);
+  }
+  return groups.map(({color,hollow,commands}) => !commands.length ? '' : hollow
+    ? `<path d="${commands.join('')}" fill="none" stroke="${color}" stroke-width="${strokeWidth}"/>`
+    : `<path d="${commands.join('')}" fill="${color}"/>`).join('');
 }
 
 export function ownFinancialParts(parts: readonly NativeFinancialPart[], scene: Dimensions): readonly NativeFinancialPart[] {

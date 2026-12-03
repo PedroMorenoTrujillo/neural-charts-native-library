@@ -65,3 +65,36 @@ test('MACD shows computed values and preserves them during indicator selection a
   assert.throws(() => ownScene({...scene,series:[{...series,financialParts:[{key:'invalid',path:'M 0 0 L 1e99 1'}]}]}), /native path geometry/);
   assert.throws(() => ownScene({...scene,series:[{...series,financialParts:[{key:'invalid',opacity:2}]}]}), /Invalid financial part/);
 });
+
+for (const family of ['hlc', 'heikinashi', 'hollowcandlestick', 'renko', 'pointandfigure']) {
+  test(`${family} keeps price geometry and source readings separate from derived observations`, () => {
+    const data = fixture(family);
+    const {type, ...definition} = data;
+    const planned = planChart({...definition,family:type,title:'Chart'},size);
+    const native = planChartData(data,[],size,{});
+    assert.equal(planned.status,'ok');
+    assert.equal(native.status,'ok',JSON.stringify(native.diagnostic));
+    const visible = native.scene.observations;
+    assert.deepEqual(visible.map(({id,value,financial}) => ({id,value,financial})),
+      planned.frame.observations.map(({id,value,financial}) => ({id,value,financial})));
+    assert.match(native.scene.series[0].path, /^M/);
+    const svg = sceneSvg(native.scene,'#DFE5ED',undefined,false,{layer:'series'});
+    if (family==='hlc') {
+      assert.equal(native.scene.series[0].bars,undefined);
+      assert.ok(directionalDetails(visible[0],String,'en','','hlc').every(value => !value.startsWith('Open:')));
+    }
+    if (family==='hollowcandlestick') {
+      assert.ok(native.scene.series[0].bars.some(bar => bar.direction==='rising'&&bar.hollow));
+      assert.ok(native.scene.series[0].bars.some(bar => bar.direction==='falling'&&!bar.hollow));
+      assert.match(svg,/fill="none" stroke="#15803D"/);
+    }
+    if (family==='renko'||family==='pointandfigure') {
+      assert.ok(visible.every(point => point.financial.originalId&&point.group===undefined));
+      assert.ok(native.scene.labels.every(label => label.type!=='time'));
+    }
+    if (family==='pointandfigure') {
+      assert.match(native.scene.series[0].path,/A/);
+      assert.match(svg,/<clipPath\b/);
+    }
+  });
+}
