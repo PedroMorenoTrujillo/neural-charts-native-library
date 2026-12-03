@@ -21,6 +21,7 @@ export function observationUnit(point:Observation,family:ChartFamily,unit:string
   return (family==='flame'||family==='xrange')&&point.interval?.type==='time'||family==='timeline'&&point.event?.type==='time'?'':point.valueUnit??unit;
 }
 export function observationValue(point:Observation,family:ChartFamily,format:(value:number)=>string,locale:'en'|'es'='en'):string{
+  if(point.financial)return (locale==='es'?'Cierre: ':'Close: ')+format(point.financial.close??point.value);
   if(point.fan?.type==='interval')return format(point.fan.low)+' – '+format(point.fan.high);
   if(point.regression?.type==='fit')return (locale==='es'?'Estimación: ':'Estimate: ')+format(point.value);
   if(point.violin)return (locale==='es'?'Mediana: ':'Median: ')+format(point.violin.median);
@@ -42,10 +43,23 @@ export function observationValue(point:Observation,family:ChartFamily,format:(va
     ?format(point.lowValue)+' – '+format(point.highValue):format(point.value);
 }
 
+function financialDetails(point:Observation['financial'],format:(value:number)=>string,locale:'en'|'es'):readonly string[]{
+  if(!point)return [];
+  const es=locale==='es';
+  const display=(value:number|null)=>value===null?'—':format(value);
+  return [
+    (es?'Apertura: ':'Open: ')+display(point.open),
+    (es?'Máximo: ':'High: ')+display(point.high),
+    (es?'Mínimo: ':'Low: ')+display(point.low),
+    ...(point.volume==null?[]:[(es?'Volumen: ':'Volume: ')+format(point.volume)]),
+  ];
+}
+
 /** Directional source values are distinct from projected glyph coordinates. */
 export function directionalDetails(point:Observation,format:(value:number)=>string,locale:'en'|'es',unit='',family:ChartFamily='line',regression?:import('../library/contracts.js').NativeRegressionLayout):readonly string[]{
   return [
     ...regressionDetails(point,regression,format,locale),
+    ...financialDetails(point.financial,format,locale),
     ...(point.fan?.type==='interval'?[(locale==='es'?'Cobertura declarada: ':'Declared coverage: ')+format(point.fan.coverage*100)+'%']:[]),
     ...(point.flame?[(locale==='es'?'Tiempo propio: ':'Self duration: ')+(point.interval?.type==='time'?utcDuration(point.flame.selfDuration,format,locale):format(point.flame.selfDuration)+(unit?' '+unit:'')),(locale==='es'?'Profundidad: ':'Depth: ')+format(point.flame.depth),(locale==='es'?'Llamadas hijas: ':'Child calls: ')+format(point.flame.childCount)]:[]),
     ...(point.violin?['Q1: '+format(point.violin.q1)+' · Q3: '+format(point.violin.q3),(locale==='es'?'Intervalo: ':'Range: ')+format(point.violin.minimum)+' – '+format(point.violin.maximum),(locale==='es'?'Media: ':'Mean: ')+format(point.violin.mean),(locale==='es'?'Muestras conocidas: ':'Known samples: ')+format(point.violin.sampleCount),(locale==='es'?'Desconocidas: ':'Unknown: ')+format(point.violin.missingCount),point.violin.bandwidth===null?(locale==='es'?'Muestra constante, sin dispersión inventada':'Constant sample, no invented spread'):(locale==='es'?'Ancho del núcleo: ':'Kernel bandwidth: ')+format(point.violin.bandwidth)+(unit?' '+unit:'')]:[]),

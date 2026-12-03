@@ -85,7 +85,7 @@ export class NativeChartSession {
     this.active=initial;this.selected=initial?.id??null;
     this.listener = listener;
     const groups = new Map<number, Observation[]>();
-    for (const p of ['fan','bullet','streamgraph','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','histogram','bellcurve','pareto','waterfall','line','area','streamgraph','areaspline','spline','mixed','column','bar'].includes(this.scene.family)?this.scene.observations:[]) {
+    for (const p of ['candlestick','ohlc','fan','bullet','streamgraph','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','histogram','bellcurve','pareto','waterfall','line','area','streamgraph','areaspline','spline','mixed','column','bar'].includes(this.scene.family)?this.scene.observations:[]) {
       let coordinate = contentMode==='shared'?p.group!.coordinate:(this.scene.family==='bar'||this.scene.family==='bullet'&&this.scene.bulletOrientation==='horizontal')?p.y:p.x;
       // Co-located mixed marks share one bucket even if rectangle arithmetic rounds differently.
       if (scene.family === 'mixed' && p.group && Math.abs(coordinate - p.group.coordinate) < 1e-8) {

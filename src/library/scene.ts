@@ -15,7 +15,7 @@ import {ownPictorialScene,ownPictorialPoint} from './pictorial-scene.js';
 import {ownPictorialHit} from './pictorial-hit.js';
 import {ownPolygon} from './polygon-hit.js';
 import {ownPolarGrid,polarGridSvg} from './polar-grid.js';
-import type { NativeScene,NativeMarkerStyle,NativeReferenceStyle,NativeReferenceBandStyle,NativePointAppearance,NativeAxisLabel } from './contracts.js';
+import type { ChartFamily,Observation,NativeScene,NativeMarkerStyle,NativeReferenceStyle,NativeReferenceBandStyle,NativePointAppearance,NativeAxisLabel } from './contracts.js';
 import {ownComparisonScene,ownComparisonPoint} from './comparison-scene.js';
 import {comparisonBackground,comparisonForeground,comparisonGrid} from './comparison-render.js';
 import { identityKey } from './contracts.js';
@@ -46,6 +46,12 @@ export type ScenePresentation = Readonly<{
   points?:readonly NativePointAppearance[];
 }>;
 /** Validate and own transport data once, never during each touch frame. */
+function ownFinancialValue(point:NonNullable<Observation['financial']>,family:ChartFamily):NonNullable<Observation['financial']>{
+  const {open,high,low,close,volume}=point;
+  if((family!=='candlestick'&&family!=='ohlc')||![open,high,low,close,volume??null].every(value=>value===null||Number.isFinite(value)))throw Error('Invalid financial observation');
+  return {open,high,low,close,...(volume===undefined?{}:{volume})};
+}
+
 export function ownScene(input: NativeScene): NativeScene {
   if (owned.has(input)) return input;
   if (input.observations.length > 10000 || input.series.length > 16 || (input.legend?.length??0)>16 || input.grid.length > (input.family==='xrange'?256:32) || input.labels.length > 64
@@ -102,7 +108,7 @@ export function ownScene(input: NativeScene): NativeScene {
       ...(s.bars === undefined ? {} : {bars: s.bars.map(r => {const pointId=ownPrimitiveId(r);return {...(pointId===undefined?{}:{pointId}),x:r.x,y:r.y,width:r.width,height:r.height};})})})),
     observations: input.observations.map(p => ({...(p.valueAxis===undefined?{}:{valueAxis:p.valueAxis}),id: {seriesId: p.id.seriesId, pointId: p.id.pointId},
       ...(p.vector?{vector:{dx:p.vector.dx,dy:p.vector.dy}}:{}),...(p.wind?{wind:{direction:p.wind.direction}}:{}),...(p.yValue===undefined?{}:{yValue:p.yValue}),
-      label: p.label, seriesName: p.seriesName, value: p.value,...(p.fan?{fan:ownFanValue(p.fan)}:{}),...(p.regression?{regression:ownRegressionValue(p.regression)}:{}),...(p.flame?{flame:ownFlameValue(p.flame)}:{}),...(p.violin?{violin:ownViolinValue(p.violin)}:{}),...(p.dendrogram?{dendrogram:ownDendrogramValue(p.dendrogram)}:{}),...(p.parallel?{parallel:ownParallelValue(p.parallel)}:{}),...ownHeatmapPoint(p,input.family),...ownVennPoint(p,input.family),...ownContourPoint(p,input.family),...ownComparisonPoint(p,input.family),...ownPictorialPoint(p,input.family),...ownTilemapPoint(p,input.family),...ownRelationshipPoint(p,input.family),...ownTemporalObservation(p,input.family),...(p.sankey?{sankey:p.sankey.type==='node'?{type:'node' as const,incoming:p.sankey.incoming,outgoing:p.sankey.outgoing,...(p.sankey.geometryOmitted?{geometryOmitted:true as const}:{})}:{type:'link' as const,from:p.sankey.from,to:p.sankey.to,fromLabel:p.sankey.fromLabel,toLabel:p.sankey.toLabel,...(p.sankey.geometryOmitted?{geometryOmitted:true as const}:{})}}:{}),...(p.node?{node:p.node.directed===false?{incoming:p.node.incoming,outgoing:p.node.outgoing,directed:false as const}:{incoming:p.node.incoming,outgoing:p.node.outgoing,depth:p.node.depth,...(p.node.directed?{directed:true as const}:{})}}:{}),...(p.stem?{stem:{x:p.stem.x,startY:p.stem.startY,endY:p.stem.endY}}:{}),...(p.minimumValue===undefined?{}:{minimumValue:p.minimumValue}),...(p.q1Value===undefined?{}:{q1Value:p.q1Value}),...(p.medianValue===undefined?{}:{medianValue:p.medianValue}),...(p.q3Value===undefined?{}:{q3Value:p.q3Value}),...(p.maximumValue===undefined?{}:{maximumValue:p.maximumValue}),...(p.lowValue===undefined?{}:{lowValue:p.lowValue}),...(p.highValue===undefined?{}:{highValue:p.highValue}), x: p.x, y: p.y, color: pointColors.get(identityKey(p.id))??p.color,
+      label: p.label, seriesName: p.seriesName, value: p.value,...(p.financial?{financial:ownFinancialValue(p.financial,input.family)}:{}),...(p.fan?{fan:ownFanValue(p.fan)}:{}),...(p.regression?{regression:ownRegressionValue(p.regression)}:{}),...(p.flame?{flame:ownFlameValue(p.flame)}:{}),...(p.violin?{violin:ownViolinValue(p.violin)}:{}),...(p.dendrogram?{dendrogram:ownDendrogramValue(p.dendrogram)}:{}),...(p.parallel?{parallel:ownParallelValue(p.parallel)}:{}),...ownHeatmapPoint(p,input.family),...ownVennPoint(p,input.family),...ownContourPoint(p,input.family),...ownComparisonPoint(p,input.family),...ownPictorialPoint(p,input.family),...ownTilemapPoint(p,input.family),...ownRelationshipPoint(p,input.family),...ownTemporalObservation(p,input.family),...(p.sankey?{sankey:p.sankey.type==='node'?{type:'node' as const,incoming:p.sankey.incoming,outgoing:p.sankey.outgoing,...(p.sankey.geometryOmitted?{geometryOmitted:true as const}:{})}:{type:'link' as const,from:p.sankey.from,to:p.sankey.to,fromLabel:p.sankey.fromLabel,toLabel:p.sankey.toLabel,...(p.sankey.geometryOmitted?{geometryOmitted:true as const}:{})}}:{}),...(p.node?{node:p.node.directed===false?{incoming:p.node.incoming,outgoing:p.node.outgoing,directed:false as const}:{incoming:p.node.incoming,outgoing:p.node.outgoing,depth:p.node.depth,...(p.node.directed?{directed:true as const}:{})}}:{}),...(p.stem?{stem:{x:p.stem.x,startY:p.stem.startY,endY:p.stem.endY}}:{}),...(p.minimumValue===undefined?{}:{minimumValue:p.minimumValue}),...(p.q1Value===undefined?{}:{q1Value:p.q1Value}),...(p.medianValue===undefined?{}:{medianValue:p.medianValue}),...(p.q3Value===undefined?{}:{q3Value:p.q3Value}),...(p.maximumValue===undefined?{}:{maximumValue:p.maximumValue}),...(p.lowValue===undefined?{}:{lowValue:p.lowValue}),...(p.highValue===undefined?{}:{highValue:p.highValue}), x: p.x, y: p.y, color: pointColors.get(identityKey(p.id))??p.color,
       ...(p.hit?{hit:p.hit.type==='compoundPolygon'?ownPictorialHit(p.hit,input.width,input.height):p.hit.type==='polygon'?ownPolygon(p.hit,input):p.hit.type==='sector'?{type:p.hit.type,cx:p.hit.cx,cy:p.hit.cy,radius:p.hit.radius,innerRadius:p.hit.innerRadius,start:p.hit.start,end:p.hit.end}:{type:p.hit.type,cx:p.hit.cx,cy:p.hit.cy,radius:p.hit.radius}}:{}),...(p.sizeValue===undefined?{}:{sizeValue:p.sizeValue}),...(p.xValue===undefined?{}:{xValue:p.xValue}),...(p.percentage===undefined?{}:{percentage:p.percentage}),...(p.valueUnit===undefined?{}:{valueUnit:p.valueUnit}),...(p.computedKind===undefined?{}:{computedKind:p.computedKind}),...(p.subtotal===undefined?{}:{subtotal:p.subtotal}),...(p.incomplete===undefined?{}:{incomplete:p.incomplete}),...(p.group?{group:{key:p.group.key,label:p.group.label,coordinate:p.group.coordinate}}:{})})),
     grid: input.grid.map(g => ({y: g.y, label: g.label,...ownTickValue(g)})), labels: input.labels.map(l => ({x: l.x, label: l.label,...ownTickValue(l)})),
     ...(input.annotations?{annotations:relationshipAnnotations(input).map(a=>({x:a.x,y:a.y,text:a.text,role:a.role,...(a.box?{box:{width:a.box.width,height:a.box.height,seriesId:a.box.seriesId}}:{}),...(a.stackTotal?{stackTotal:{value:a.stackTotal.value,sign:a.stackTotal.sign,...(a.stackTotal.percentage?{percentage:true as const}:{})}}:{})}))}:{}),
@@ -116,7 +122,7 @@ export function ownScene(input: NativeScene): NativeScene {
   if(scene.clip&&(!['sankey','treegraph','organization','networkgraph','packedbubble'].includes(scene.family)||!finite(scene.clip.x,scene.clip.y,scene.clip.width,scene.clip.height)||scene.clip.x<0||scene.clip.y<0||scene.clip.width<=0||scene.clip.height<=0||scene.clip.x+scene.clip.width>scene.width||scene.clip.y+scene.clip.height>scene.height))throw Error('Invalid plot clip');
   const summary=scene.distribution;
   if(summary&&(!['histogram','bellcurve'].includes(scene.family)||summary.derived!==true||!Number.isInteger(summary.sampleCount)||summary.sampleCount<0||summary.sampleCount>10000||summary.mean!==undefined&&!Number.isFinite(summary.mean)||summary.sampleStandardDeviation!==undefined&&(!Number.isFinite(summary.sampleStandardDeviation)||summary.sampleStandardDeviation<0)))throw Error('Invalid distribution summary');
-  if (scene.schema !== 'nc-native-scene/0' || !['fan','regression','flame','violin','dendrogram','parallel','heatmap','venn','wordcloud','pictorial','tilemap','contour','dependencywheel','arcdiagram','chord','bullet','variwide','xrange','timeline','sankey','vector','windbarb','networkgraph','packedbubble','sunburst','treegraph','organization','variablepie','item','polygon','areaspline','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','histogram','bellcurve','funnel','pyramid','pareto','radar','polar','windrose','radialbar','treemap','waterfall','line','area','streamgraph','areaspline','spline','mixed','scatter','column','bar','pie','donut','gauge','bubble'].includes(scene.family)
+  if (scene.schema !== 'nc-native-scene/0' || !['candlestick','ohlc','fan','regression','flame','violin','dendrogram','parallel','heatmap','venn','wordcloud','pictorial','tilemap','contour','dependencywheel','arcdiagram','chord','bullet','variwide','xrange','timeline','sankey','vector','windbarb','networkgraph','packedbubble','sunburst','treegraph','organization','variablepie','item','polygon','areaspline','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','histogram','bellcurve','funnel','pyramid','pareto','radar','polar','windrose','radialbar','treemap','waterfall','line','area','streamgraph','areaspline','spline','mixed','scatter','column','bar','pie','donut','gauge','bubble'].includes(scene.family)
     || !finite(scene.width, scene.height) || scene.width <= 0 || scene.height <= 0
     || scene.width > 10000 || scene.height > 10000 || scene.observations.length > 10000
     || scene.series.length > 16 || scene.grid.length > (scene.family==='xrange'?256:32) || scene.labels.length > 64
@@ -195,7 +201,7 @@ export function ownScene(input: NativeScene): NativeScene {
     if(scene.family==='windbarb'&&!p.wind)throw Error('Missing wind metadata');
     if(p.xValue!==undefined&&!Number.isFinite(p.xValue))throw new Error('Invalid x value');
     if(p.percentage!==undefined&&(!Number.isFinite(p.percentage)||p.percentage<0||p.percentage>100))throw new Error('Invalid percentage');
-    if(p.group&&(!['fan','parallel','bullet','variwide','histogram','bellcurve','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','pareto','line','area','streamgraph','areaspline','spline','mixed','column','bar'].includes(scene.family)||!text(p.group.key,256)||!p.group.key||!text(p.group.label,['bullet','variwide'].includes(scene.family)?256:200)||!finite(p.group.coordinate)||p.group.coordinate<0||p.group.coordinate>((scene.family==='bar'||scene.family==='bullet'&&scene.bulletOrientation==='horizontal')?scene.height:scene.width)))throw new Error('Invalid observation group');
+    if(p.group&&(!['candlestick','ohlc','fan','parallel','bullet','variwide','histogram','bellcurve','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','pareto','line','area','streamgraph','areaspline','spline','mixed','column','bar'].includes(scene.family)||!text(p.group.key,256)||!p.group.key||!text(p.group.label,['bullet','variwide'].includes(scene.family)?256:200)||!finite(p.group.coordinate)||p.group.coordinate<0||p.group.coordinate>((scene.family==='bar'||scene.family==='bullet'&&scene.bulletOrientation==='horizontal')?scene.height:scene.width)))throw new Error('Invalid observation group');
     if(p.group){const coordinateKey=groupCoordinates.get(p.group.coordinate);if(coordinateKey!==undefined&&coordinateKey!==p.group.key)throw new Error('Ambiguous observation group coordinate');groupCoordinates.set(p.group.coordinate,p.group.key);const previous=groups.get(p.group.key);if(previous&&(previous.coordinate!==p.group.coordinate||previous.label!==p.group.label))throw new Error('Inconsistent observation group');groups.set(p.group.key,p.group);const members=groupSeries.get(p.group.key)??new Set<string>();if(members.has(p.id.seriesId))throw new Error('Duplicate series in observation group');members.add(p.id.seriesId);groupSeries.set(p.group.key,members);}
     const h=p.hit;
     if(h&&h.type!=='polygon'&&h.type!=='compoundPolygon'){
@@ -333,6 +339,18 @@ export function sceneTransform(scene:NativeScene,viewport:Readonly<{width:number
   const sx=uniform?scale:viewport.width/scene.width,sy=uniform?scale:viewport.height/scene.height;
   return {sx,sy,x:(viewport.width-scene.width*sx)/2,y:(viewport.height-scene.height*sy)/2};
 }
+function candlePaint(scene:NativeScene,overrides:ReadonlyMap<string,string>,surface:string):ReadonlyMap<string,string>{
+  const paint=new Map(overrides);
+  const dark=parseInt(surface.slice(1,3),16)+parseInt(surface.slice(3,5),16)+parseInt(surface.slice(5,7),16)<384;
+  for(const point of scene.observations){
+    const price=point.financial;
+    if(!price||price.open===null||price.close===null)continue;
+    const key=identityKey(point.id);
+    if(!paint.has(key))paint.set(key,price.close>=price.open?(dark?'#4ADE80':'#15803D'):(dark?'#FB7185':'#BE123C'));
+  }
+  return paint;
+}
+
 export function sceneSvg(scene: NativeScene, gridColor: string, viewport?: Readonly<{width:number;height:number}>, showGrid=true, options:Readonly<{parallelAxes?:boolean;parallelTicks?:boolean;surfaceColor?:string;showMarkers?:boolean;strokeWidth?:number;markerSize?:number;markerStyle?:NativeMarkerStyle;layer?:'all'|'grid'|'series'|'references';seriesIds?:readonly string[]}>={}): string {
   scene = ownScene(scene);
   if (!color.test(gridColor)) throw new Error('Invalid grid color');
@@ -361,9 +379,11 @@ export function sceneSvg(scene: NativeScene, gridColor: string, viewport?: Reado
   const paintObservations=selected?scene.observations.filter(point=>selected.has(point.id.seriesId)):scene.observations;
   const barBorder=scene.family==='histogram'||scene.family==='variwide'?` stroke="${options.surfaceColor??'#FFFFFF'}" stroke-width="${1/Math.sqrt(transform.sx*transform.sy)}" stroke-linejoin="miter"`:scene.family==='treemap'?` stroke="${gridColor}" stroke-width="1"`:'';
   const denseBars=paintSeries.reduce((n,s)=>n+(s.bars?.length??0),0)>256;
-  const overrides=pointPaint(scene),paintColor=(seriesId:string,base:string,pointId:string|undefined)=>pointId===undefined?base:overrides.get(identityKey({seriesId,pointId}))??base;
-  const areaFills=paintSeries.map(s=>s.areaPath?`<path d="${s.areaPath}" fill="${s.color}" fill-opacity="${scene.family==='pictorial'||scene.family==='vector'||scene.family==='windbarb'?1:scene.family==='sankey'||relationshipFamily(scene.family)?0.38:0.18}" stroke="none"/>`:'').join('');
   const surface=options.surfaceColor??'#FFFFFF';
+  const pointOverrides=pointPaint(scene);
+  const overrides=scene.family==='candlestick'?candlePaint(scene,pointOverrides,surface):pointOverrides;
+  const paintColor=(seriesId:string,base:string,pointId:string|undefined)=>pointId===undefined?base:overrides.get(identityKey({seriesId,pointId}))??base;
+  const areaFills=paintSeries.map(s=>s.areaPath?`<path d="${s.areaPath}" fill="${s.color}" fill-opacity="${scene.family==='pictorial'||scene.family==='vector'||scene.family==='windbarb'?1:scene.family==='sankey'||relationshipFamily(scene.family)?0.38:0.18}" stroke="none"/>`:'').join('');
   const connectorColor=parseInt(surface.slice(1,3),16)+parseInt(surface.slice(3,5),16)+parseInt(surface.slice(5,7),16)<384?'#94A3B8':'#64748B';
   const series=paintSeries.map(s=>{
     const path=s.path===undefined?'':`<path d="${s.path}" fill="${s.fill?s.color:'none'}" stroke="${scene.family==='waterfall'?connectorColor:s.fill&&scene.family==='sunburst'?(options.surfaceColor??'#FFFFFF'):s.color}" stroke-width="${scene.family==='waterfall'?1.25/Math.sqrt(transform.sx*transform.sy):s.fill?1:strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;

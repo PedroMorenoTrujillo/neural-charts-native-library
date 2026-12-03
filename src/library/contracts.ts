@@ -24,7 +24,7 @@ import type {NativeStackGroupsLayout,NativeMixedAxesLayout} from './composition-
 import type {NativeCircularFrame,NativeRadialSummary} from './circular-scene.js';
 export type {NativeCircularGeometry,NativeSectorCircularFrame,NativeGaugeCircularBase,NativeSolidGaugeFrame,NativeNeedleGaugeFrame,NativeCircularFrame,NativeRadialSummary} from './circular-scene.js';
 export type {NativeStackGroupsLayout,NativeMixedAxesLayout,NativeMixedYAxisFrame} from './composition-scene.js';
-export type ChartFamily = 'fan' | 'regression' | 'flame' | 'violin' | 'dendrogram' | 'parallel' | 'heatmap' | 'venn' | 'wordcloud' | 'pictorial' | 'tilemap' | 'contour' | 'dependencywheel' | 'arcdiagram' | 'chord' | 'bullet' | 'variwide' | 'xrange' | 'timeline' | 'sankey' | 'vector' | 'windbarb' | 'networkgraph' | 'packedbubble' | 'sunburst' | 'treegraph' | 'organization' | 'variablepie' | 'item' | 'polygon' | 'lollipop' | 'dumbbell' | 'columnpyramid' | 'boxplot' | 'errorbar' | 'streamgraph' | 'areaspline' | 'arearange' | 'areasplinerange' | 'columnrange' | 'histogram' | 'bellcurve' | 'funnel' | 'pyramid' | 'pareto' | 'radar' | 'polar' | 'windrose' | 'radialbar' | 'waterfall' | 'treemap' | 'line' | 'area' | 'spline' | 'mixed' | 'scatter' | 'column' | 'bar' | 'pie' | 'donut' | 'gauge' | 'bubble';
+export type ChartFamily = 'candlestick' | 'ohlc' | 'fan' | 'regression' | 'flame' | 'violin' | 'dendrogram' | 'parallel' | 'heatmap' | 'venn' | 'wordcloud' | 'pictorial' | 'tilemap' | 'contour' | 'dependencywheel' | 'arcdiagram' | 'chord' | 'bullet' | 'variwide' | 'xrange' | 'timeline' | 'sankey' | 'vector' | 'windbarb' | 'networkgraph' | 'packedbubble' | 'sunburst' | 'treegraph' | 'organization' | 'variablepie' | 'item' | 'polygon' | 'lollipop' | 'dumbbell' | 'columnpyramid' | 'boxplot' | 'errorbar' | 'streamgraph' | 'areaspline' | 'arearange' | 'areasplinerange' | 'columnrange' | 'histogram' | 'bellcurve' | 'funnel' | 'pyramid' | 'pareto' | 'radar' | 'polar' | 'windrose' | 'radialbar' | 'waterfall' | 'treemap' | 'line' | 'area' | 'spline' | 'mixed' | 'scatter' | 'column' | 'bar' | 'pie' | 'donut' | 'gauge' | 'bubble';
 export type TooltipMode = 'floating' | 'docked' | 'off';
 export type TooltipContent = 'point' | 'shared';
 export type LegendPosition = 'top' | 'bottom' | 'left' | 'right';
@@ -126,6 +126,7 @@ export type Observation = Readonly<{
   label: string;
   seriesName: string;
   value: number;
+  readonly financial?:Readonly<Pick<import('@neural-charts/core/financial').PlanFinancialValue,'open'|'high'|'low'|'close'|'volume'>>;
   readonly sankey?:(Readonly<{type:'node';incoming:number;outgoing:number}>|Readonly<{type:'link';from:string;to:string;fromLabel:string;toLabel:string}>)&Readonly<{geometryOmitted?:true}>;
   readonly interval?:Readonly<{type:'linear'|'time';rowId:string;rowLabel:string;start:number;end:number;duration:number;completed?:number|null}>;
   readonly event?:Readonly<{type:'linear'|'time';coordinate:number;title:string;description?:string}>;

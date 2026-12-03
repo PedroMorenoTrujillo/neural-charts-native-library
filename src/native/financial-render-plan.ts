@@ -1,0 +1,38 @@
+import type {PlanBar,PlanCommand,PlanObservation,PlanSeries,PlanViewportState} from '@neural-charts/core/plan';
+
+type Plot=NonNullable<PlanViewportState['plot']>;
+
+export function financialObservations(points:readonly PlanObservation[]):readonly PlanObservation[]{
+  const groups=new Map<string,NonNullable<PlanObservation['group']>>();
+  return points.map(point=>{
+    if(!point.group)return point;
+    const group=groups.get(point.group.key);
+    if(group)return {...point,group};
+    groups.set(point.group.key,point.group);
+    return point;
+  });
+}
+
+export function clipFinancialSeries(series:PlanSeries,plot:Plot,visible:ReadonlySet<string>):PlanSeries{
+  const {commands,bars,...rest}=series;
+  const right=plot.x+plot.width,bottom=plot.y+plot.height;
+  const clippedCommands:PlanCommand[]=[];
+  // Core emits each price stem and each OHLC tick as a separate M/L pair.
+  for(let i=0;commands&&i+1<commands.length;i+=2){
+    const start=commands[i]!,end=commands[i+1]!;
+    if(start.type!=='M'||end.type!=='L')throw Error('Unsupported financial path command');
+    if(Math.max(start.x,end.x)<plot.x||Math.min(start.x,end.x)>right||Math.max(start.y,end.y)<plot.y||Math.min(start.y,end.y)>bottom)continue;
+    const from={type:'M' as const,x:Math.max(plot.x,Math.min(right,start.x)),y:Math.max(plot.y,Math.min(bottom,start.y))};
+    const to={type:'L' as const,x:Math.max(plot.x,Math.min(right,end.x)),y:Math.max(plot.y,Math.min(bottom,end.y))};
+    if(from.x!==to.x||from.y!==to.y)clippedCommands.push(from,to);
+  }
+  const clippedBars:PlanBar[]=[];
+  for(const bar of bars??[]){
+    const x=Math.max(plot.x,bar.x),y=Math.max(plot.y,bar.y);
+    const width=Math.min(right,bar.x+bar.width)-x,height=Math.min(bottom,bar.y+bar.height)-y;
+    if(width<=0||height<=0)continue;
+    const {pointId,...geometry}=bar;
+    clippedBars.push({...geometry,x,y,width,height,...(pointId!==undefined&&visible.has(pointId)?{pointId}:{})});
+  }
+  return {...rest,...(clippedCommands.length?{commands:clippedCommands}:{}),...(clippedBars.length?{bars:clippedBars}:{})};
+}

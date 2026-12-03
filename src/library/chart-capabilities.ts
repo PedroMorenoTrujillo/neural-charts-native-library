@@ -10,6 +10,7 @@ const uniform=Object.freeze({...graph,viewport:'xy'} as const);
 const radial=Object.freeze({...shaped,axes:'radial'} as const);
 /** Shared runtime capabilities. Adding a family must explicitly define its contract. */
 export const chartCapabilities=Object.freeze({
+ candlestick:measured,ohlc:measured,
  fan:measured,regression:measured,flame:Object.freeze({...measured,viewport:'x'} as const),violin:Object.freeze({...measured,viewport:false} as const),dendrogram:Object.freeze({...shaped,axes:'hierarchy'} as const),parallel:Object.freeze({...shaped,axes:'parallel'} as const),heatmap:Object.freeze({...measured,viewport:false} as const),venn:shaped,wordcloud:shaped,pictorial:Object.freeze({...measured,viewport:false} as const),tilemap:shaped,contour:measured,dependencywheel:shaped,arcdiagram:shaped,chord:shaped,
  bullet:Object.freeze({...measured,viewport:false} as const),variwide:Object.freeze({...measured,viewport:'y'} as const),
  xrange:Object.freeze({...measured,viewport:'x'} as const),timeline:Object.freeze({...measured,viewport:'x'} as const),vector:measured,windbarb:measured,line:cartesian,column:cartesian,bar:cartesian,area:cartesian,spline:cartesian,areaspline:cartesian,streamgraph:cartesian,arearange:cartesian,areasplinerange:cartesian,columnrange:cartesian,boxplot:cartesian,errorbar:cartesian,mixed:cartesian,waterfall:cartesian,

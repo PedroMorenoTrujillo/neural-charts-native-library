@@ -6,6 +6,7 @@ export { NativeChart } from './chart.js';
 export {NativeDataChart} from './data-chart.js';
 export {NativeChartNavigator} from './chart-navigator.js';
 export {NativeChartTooltipTemplate} from './chart-presentation.js';
+export type {NativeFinancialData,NativeCandlestickData,NativeOhlcData} from './data-options.js';
 export type {NativeChartAxisLabelContext, NativeChartDataLabelContext, NativeChartLegendLabelContext, NativeChartLabelFormatters, NativeChartTooltipContext} from './chart-presentation.js';
 export {NativeChartType} from './chart-type.js';
 export type * from './data-options.js';
