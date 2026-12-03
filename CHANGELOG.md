@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.20 - 2026-12-03
+
+- Count financial indicator paths and bars as visible marks so a chart with data does not show an empty-state message.
+
 ## 0.1.0-beta.19 - 2026-12-03
 
 - Cover all chart types documented by Neural Charts Web 1.3.0 with the shared Core 0.1.7.

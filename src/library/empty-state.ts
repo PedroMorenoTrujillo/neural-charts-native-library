@@ -9,7 +9,10 @@ export function showVariwideSourceWarning(scene:NativeScene):boolean{
 /** Describe the absence of drawable marks, not the absence of source records. */
 export function chartEmptyState(scene:NativeScene,locale:'en'|'es'):ChartEmptyState|undefined{
   if(scene.wordcloud?.status==='measuring')return undefined;
-  const marks=scene.series.some(series=>series.path||series.areaPath||series.nodePath||series.textGlyphs?.length||series.cells?.length||series.circles?.some(circle=>circle.radius>0)||series.bars?.some(bar=>bar.width>0&&bar.height>0));
+  const positiveArea=(bar:{readonly width:number;readonly height:number})=>bar.width>0&&bar.height>0;
+  const marks=scene.series.some(series=>series.path||series.areaPath||series.nodePath||series.textGlyphs?.length||
+    series.cells?.length||series.circles?.some(circle=>circle.radius>0)||series.bars?.some(positiveArea)||
+    series.financialParts?.some(part=>part.opacity!==0&&(part.path||part.bars?.some(positiveArea))));
   if(marks)return undefined;
   const en=locale==='en';
   if(scene.legend?.length&&scene.legend.every(item=>!item.visible))return {title:en?'All series are hidden':'Todas las series están ocultas',description:en?'No series are visible with this configuration.':'Ninguna serie es visible con esta configuración.'};
