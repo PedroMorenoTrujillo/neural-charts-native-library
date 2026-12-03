@@ -46,10 +46,13 @@ export class TemporalHitIndex {
           const distance = (x - point.x) ** 2 + (y - point.y) ** 2;
           const contains = hit.type === 'circle' ? (x - hit.cx) ** 2 + (y - hit.cy) ** 2 <= Math.max(hit.radius, tolerance) ** 2
             : hit.type === 'polygon' && (containsPolygon(hit, x, y)||this.roundedPolygonAnchors&&touchesRoundedEdge(hit.vertices,x,y));
-          // Expanded touch targets may overlap adjacent flame rows. Stay in the
+          // A visible financial badge owns its rectangle. Fall back to the
+          // nearby point anchors only when the touch is outside all badges.
+          if (contains && this.scene.family === 'flags' && hit.type === 'polygon') return point;
+          // Expanded touch targets may overlap adjacent schedule rows. Stay in the
           // row being touched before comparing interval centres within that row.
-          const rowDistance = Math.abs(y - point.y);
-          if (contains && (this.scene.family === 'flame'
+          const rowDistance = this.scene.gantt?.rows.orientation==='vertical'?Math.abs(x-point.x):Math.abs(y-point.y);
+          if (contains && (this.scene.family === 'flame' || this.scene.family === 'gantt'
             ? rowDistance < rowScore || rowDistance === rowScore && distance < score
             : distance < score)) {selected = point; score = distance; rowScore = rowDistance;}
         }

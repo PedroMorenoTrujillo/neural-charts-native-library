@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy,Component,DestroyRef,computed,inject,input,signal} from '@angular/core';
+import {ChangeDetectionStrategy,Component,DestroyRef,ElementRef,InjectionToken,computed,effect,inject,input,signal,viewChild} from '@angular/core';
 import {Pressable,Text,View,type LayoutEvent} from '@ng-native/components';
 import {NativeGesture} from '@ng-native/components/gestures';
 import {ColorScheme} from '@ng-native/device';
@@ -18,6 +18,17 @@ const copy={
 } as const;
 
 type RangeDrag=Readonly<{state:PlanViewportState;edge:0|1;value:NativeNumericWindow}>;
+export interface NativeNavigatorInputBridge {
+  connect(host:unknown,handlers:Readonly<{
+    start(x:number):void;
+    move(x:number):void;
+    end(x:number,accepted:boolean):void;
+  }>):()=>void;
+}
+
+/** Allows a host without native gesture recognition to feed the same range interaction. */
+export const CHART_NAVIGATOR_INPUT_BRIDGE=new InjectionToken<NativeNavigatorInputBridge>('CHART_NAVIGATOR_INPUT_BRIDGE');
+
 interface NavigatorChart {
   data():NativeChartData;
   options():Readonly<{appearance?:Pick<NativeAppearanceOptions,'locale'|'theme'>}>;
@@ -35,7 +46,7 @@ interface NavigatorChart {
     @if(range()){
       <view class="navigator" [style.backgroundColor]="dark()?'#17263A':'#F1F6FC'">
         <text class="title" accessibilityRole="header" [style.color]="ink()">{{labels().title}}</text>
-        <view class="track" testID="chart-navigator-track" [accessible]="true" accessibilityRole="image" [accessibilityLabel]="labels().overview" [gesture]="gesture" (layout)="measure($event)"
+    <view #track class="track" testID="chart-navigator-track" [accessible]="true" accessibilityRole="image" [accessibilityLabel]="labels().overview" [gesture]="gesture" (layout)="measure($event)"
           [style.backgroundColor]="dark()?'#233B57':'#DCEAF8'">
           @if(svg();as drawing){
             <view class="art" pointerEvents="none" [accessible]="false" [accessibilityElementsHidden]="true" importantForAccessibility="no-hide-descendants">
@@ -91,6 +102,7 @@ interface NavigatorChart {
   `,
 })
 export class NativeChartNavigator {
+  private readonly track=viewChild<ElementRef<unknown>>('track');
   /** The chart owns the window, including zoom and pan initiated elsewhere. */
   readonly chart=input.required<NavigatorChart>();
   /** An optional visible series used for the overview. Defaults to the first visible series. */
@@ -155,7 +167,18 @@ export class NativeChartNavigator {
   protected readonly gesture=Gesture.Pan().activeOffsetX([-6,6]).failOffsetY([-12,12]).maxPointers(1).runOnJS(true)
     .onStart(this.lease.callbacks.start).onUpdate(this.lease.callbacks.move).onEnd(this.lease.callbacks.end).onFinalize(this.lease.callbacks.finalize);
 
-  constructor(){inject(DestroyRef).onDestroy(()=>this.lease.revoke());}
+  constructor(){
+    inject(DestroyRef).onDestroy(()=>this.lease.revoke());
+    const bridge=inject(CHART_NAVIGATOR_INPUT_BRIDGE,{optional:true});
+    if(bridge)effect(onCleanup=>{
+      const host=this.track()?.nativeElement;
+      if(host)onCleanup(bridge.connect(host,{
+        start:x=>this.begin(x),
+        move:x=>this.move(x),
+        end:(x,accepted)=>this.end(x,accepted),
+      }));
+    });
+  }
 
   protected measure(event:LayoutEvent):void{
     const width=event.nativeEvent.layout.width;

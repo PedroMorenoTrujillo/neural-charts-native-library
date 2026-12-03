@@ -1,6 +1,6 @@
 import type {NativePointAppearance,NativeReference,NativeReferenceStyle,NativeReferenceBand,NativeReferenceBandStyle,NativeScene} from './contracts.js';
 import {identityKey} from './contracts.js';
-import {supportsReferenceAxis} from './chart-capabilities.js';
+import {isHorizontalBarFamily,supportsReferenceAxis} from './chart-capabilities.js';
 
 const hex=/^#[\da-f]{6}$/i;
 const text=(value:unknown,maximum:number)=>typeof value==='string'&&value.length>0&&value.length<=maximum;
@@ -21,7 +21,7 @@ export function ownReferenceStyles(input:readonly NativeReferenceStyle[]):readon
   if(!Array.isArray(input)||input.length>16)throw Error('Unbounded reference styles');
   const ids=new Set<string>();return input.map(item=>{const style=referenceStyle(item);if(ids.has(style.id))throw Error('Duplicate reference ID');ids.add(style.id);return style;});
 }
-export function ownReferences(input:readonly NativeReference[]|undefined,scene:Pick<NativeScene,'width'|'height'|'family'|'bulletOrientation'|'mixedAxes'>):readonly NativeReference[]|undefined{
+export function ownReferences(input:readonly NativeReference[]|undefined,scene:Pick<NativeScene,'width'|'height'|'family'|'bulletOrientation'|'mixedAxes'|'gantt'>):readonly NativeReference[]|undefined{
   if(input===undefined)return undefined;
   if(!Array.isArray(input)||input.length>16||!supportsReferenceAxis(scene.family,'x')&&!supportsReferenceAxis(scene.family,'y'))throw Error('Invalid native references');
   const ids=new Set<string>();return input.map(item=>{
@@ -32,7 +32,7 @@ export function ownReferences(input:readonly NativeReference[]|undefined,scene:P
     if(status!=='visible'){if(Object.hasOwn(fields,'line'))throw Error('Invisible reference cannot have a line');return {...style,...role,axis,status};}
     const lineFields=record(fields['line']?.value,['x1','y1','x2','y2']),line={x1:lineFields['x1']?.value,y1:lineFields['y1']?.value,x2:lineFields['x2']?.value,y2:lineFields['y2']?.value};
     if(!Object.values(line).every(value=>typeof value==='number'&&Number.isFinite(value))||line.x1<0||line.x2<0||line.x1>scene.width||line.x2>scene.width||line.y1<0||line.y2<0||line.y1>scene.height||line.y2>scene.height)throw Error('Invalid reference coordinates');
-    if((scene.family==='bar'||scene.family==='bullet'&&scene.bulletOrientation==='horizontal')?axis==='y':axis==='x'){if(line.x1!==line.x2)throw Error('Expected vertical reference');}else if(line.y1!==line.y2)throw Error('Expected horizontal reference');
+    if((isHorizontalBarFamily(scene.family)||scene.gantt?.rows.orientation==='vertical'||scene.family==='bullet'&&scene.bulletOrientation==='horizontal')?axis==='y':axis==='x'){if(line.x1!==line.x2)throw Error('Expected vertical reference');}else if(line.y1!==line.y2)throw Error('Expected horizontal reference');
     return {...style,...role,axis,status:'visible' as const,line};
   });
 }

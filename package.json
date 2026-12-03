@@ -1,6 +1,6 @@
 {
   "name": "@neural-charts/native",
-  "version": "0.1.0-beta.18",
+  "version": "0.1.0-beta.19",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -14,7 +14,7 @@
     "node": ">=22.22.3"
   },
   "dependencies": {
-    "@neural-charts/core": "0.1.5"
+    "@neural-charts/core": "0.1.7"
   },
   "peerDependencies": {
     "@angular/common": ">=22.2.0 <23",

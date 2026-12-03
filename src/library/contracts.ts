@@ -24,7 +24,7 @@ import type {NativeStackGroupsLayout,NativeMixedAxesLayout} from './composition-
 import type {NativeCircularFrame,NativeRadialSummary} from './circular-scene.js';
 export type {NativeCircularGeometry,NativeSectorCircularFrame,NativeGaugeCircularBase,NativeSolidGaugeFrame,NativeNeedleGaugeFrame,NativeCircularFrame,NativeRadialSummary} from './circular-scene.js';
 export type {NativeStackGroupsLayout,NativeMixedAxesLayout,NativeMixedYAxisFrame} from './composition-scene.js';
-export type ChartFamily = 'fan' | 'regression' | 'flame' | 'violin' | 'dendrogram' | 'parallel' | 'heatmap' | 'venn' | 'wordcloud' | 'pictorial' | 'tilemap' | 'contour' | 'dependencywheel' | 'arcdiagram' | 'chord' | 'bullet' | 'variwide' | 'xrange' | 'timeline' | 'sankey' | 'vector' | 'windbarb' | 'networkgraph' | 'packedbubble' | 'sunburst' | 'treegraph' | 'organization' | 'variablepie' | 'item' | 'polygon' | 'lollipop' | 'dumbbell' | 'columnpyramid' | 'boxplot' | 'errorbar' | 'streamgraph' | 'areaspline' | 'arearange' | 'areasplinerange' | 'columnrange' | 'histogram' | 'bellcurve' | 'funnel' | 'pyramid' | 'pareto' | 'radar' | 'polar' | 'windrose' | 'radialbar' | 'waterfall' | 'treemap' | 'line' | 'area' | 'spline' | 'mixed' | 'scatter' | 'column' | 'bar' | 'pie' | 'donut' | 'gauge' | 'bubble';
+export type ChartFamily = import('./financial-families.js').NativeFinancialFamily | 'gantt' | 'fan' | 'regression' | 'flame' | 'violin' | 'dendrogram' | 'parallel' | 'heatmap' | 'venn' | 'wordcloud' | 'pictorial' | 'tilemap' | 'contour' | 'dependencywheel' | 'arcdiagram' | 'chord' | 'bullet' | 'variwide' | 'xrange' | 'timeline' | 'sankey' | 'vector' | 'windbarb' | 'networkgraph' | 'packedbubble' | 'sunburst' | 'treegraph' | 'organization' | 'variablepie' | 'item' | 'polygon' | 'lollipop' | 'dumbbell' | 'columnpyramid' | 'boxplot' | 'errorbar' | 'streamgraph' | 'areaspline' | 'arearange' | 'areasplinerange' | 'columnrange' | 'histogram' | 'bellcurve' | 'funnel' | 'pyramid' | 'pareto' | 'radar' | 'polar' | 'windrose' | 'radialbar' | 'waterfall' | 'treemap' | 'line' | 'area' | 'spline' | 'mixed' | 'scatter' | 'column' | 'bar' | 'pie' | 'donut' | 'gauge' | 'bubble';
 export type TooltipMode = 'floating' | 'docked' | 'off';
 export type TooltipContent = 'point' | 'shared';
 export type LegendPosition = 'top' | 'bottom' | 'left' | 'right';
@@ -126,6 +126,7 @@ export type Observation = Readonly<{
   label: string;
   seriesName: string;
   value: number;
+  readonly financial?:Readonly<Pick<import('@neural-charts/core/financial').PlanFinancialValue,'open'|'high'|'low'|'close'|'volume'|'components'|'originalId'> & {flagText?:string}>;
   readonly sankey?:(Readonly<{type:'node';incoming:number;outgoing:number}>|Readonly<{type:'link';from:string;to:string;fromLabel:string;toLabel:string}>)&Readonly<{geometryOmitted?:true}>;
   readonly interval?:Readonly<{type:'linear'|'time';rowId:string;rowLabel:string;start:number;end:number;duration:number;completed?:number|null}>;
   readonly event?:Readonly<{type:'linear'|'time';coordinate:number;title:string;description?:string}>;
@@ -151,7 +152,7 @@ export type Observation = Readonly<{
   computedKind?:'subtotal'|'total';
   group?: ObservationGroup;
 }>;
-export interface NativeBar {readonly pointId?:string;readonly x:number;readonly y:number;readonly width:number;readonly height:number;}
+export interface NativeBar {readonly pointId?:string;readonly x:number;readonly y:number;readonly width:number;readonly height:number;readonly direction?:'rising'|'falling';readonly hollow?:boolean;}
 export interface NativeCircle {readonly pointId?:string;readonly cx:number;readonly cy:number;readonly radius:number;}
 export interface NativeLegendItem {readonly id:string;readonly name:string;readonly color:string;readonly visible:boolean;}
 export interface NativeSeries {
@@ -167,6 +168,7 @@ export interface NativeSeries {
   readonly fill?:boolean;
   readonly circles?:readonly NativeCircle[];
   readonly bars?:readonly NativeBar[];
+  readonly financialParts?:readonly import('./financial-scene.js').NativeFinancialPart[];
 }
 interface NativeAxisTickValue {readonly value?:number;readonly type?:'number'|'time';}
 export interface NativeGridTick extends NativeAxisTickValue {readonly y:number;readonly label:string;}
@@ -205,6 +207,7 @@ export interface NativeScene extends ComparisonFields {
   readonly contour?:PlanContourLayout;
   readonly intervals?:readonly NativeIntervalSummary[];
   readonly events?:readonly NativeEventSummary[];
+  readonly gantt?:import('./gantt-scene.js').NativeGanttScene;
   readonly clip?:Readonly<{x:number;y:number;width:number;height:number}>;
   readonly distribution?:Readonly<{derived:true;sampleCount:number;mean?:number;sampleStandardDeviation?:number}>;
   readonly secondaryGrid?:readonly NativeGridTick[];

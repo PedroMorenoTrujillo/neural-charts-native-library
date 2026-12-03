@@ -1,4 +1,5 @@
 import type {PlanMixedRangeSpec} from './plan.js';
+import type {NativeFinancialFamily,NativeFinancialIndicator,NativeFinancialPrice} from '../library/financial-families.js';
 import type {NativeGroupedStackLayoutOptions,NativeMixedAxesOptions,NativeMixedFormatOptions} from './composition-options.js';
 export type {NativeStackGroup,NativeGroupedStackLayoutOptions,NativeMixedAxesOptions,NativeMixedFormatOptions} from './composition-options.js';
 import type {NativeFanData,NativeRegressionData} from './uncertainty-data.js';
@@ -25,7 +26,7 @@ import type {NativeContourData,NativeContourLayoutOptions} from './contour-data.
 export type {NativeContourData,NativeContourGrid,NativeContourLayoutOptions,NativeContourLevel} from './contour-data.js';
 import type {NativeDependencyWheelData,NativeChordData,NativeArcDiagramData,NativeRadialRelationshipLayoutOptions,NativeArcDiagramLayoutOptions} from './relationship-data.js';
 export type {NativeDependencyWheelData,NativeChordData,NativeArcDiagramData,NativeRadialRelationshipLayoutOptions,NativeArcDiagramLayoutOptions} from './relationship-data.js';
-import type {PlanWindRoseSpec,PlanRadialBarSpec,PlanXRangeSpec,PlanTimelineSpec} from './plan.js';
+import type {PlanWindRoseSpec,PlanRadialBarSpec,PlanXRangeSpec,PlanTimelineSpec,PlanGanttSpec} from './plan.js';
 import type {NativeBulletData,NativeVariwideData,NativeBulletLayoutOptions,NativeVariwideLayoutOptions} from './comparison-data.js';
 export type {NativeBulletData,NativeVariwideData,NativeBulletLayoutOptions,NativeVariwideLayoutOptions} from './comparison-data.js';
 import type {PlanSankeySpec} from './plan.js';
@@ -71,12 +72,21 @@ export type NativeColumnPyramidData=DataDefinition<PlanColumnPyramidSpec>;
 export type NativeBoxplotData=GlyphData<PlanBoxplotSpec>;
 export type NativeErrorbarData=GlyphData<PlanErrorbarSpec>;
 export type NativeXRangeData=DataDefinition<Omit<PlanXRangeSpec,'grouping'|'rowPadding'>>&Readonly<{grouping?:never;rowPadding?:never}>;
+export type NativeGanttData=DataDefinition<PlanGanttSpec>;
+export type NativeGanttLayoutOptions=Pick<import('@neural-charts/core/plan').PlanGanttOptions,'rowHeight'|'firstRow'|'groupBy'|'connectors'|'orientation'>;
 export type NativeTimelineData=DataDefinition<Omit<PlanTimelineSpec,'labelPosition'|'labelMaxWidth'|'markerRadius'>>&Readonly<{labelPosition?:never;labelMaxWidth?:never;markerRadius?:never}>;
 export type NativeWindRoseData=DataDefinition<Omit<PlanWindRoseSpec,'gapRatio'|'stacking'>>&Readonly<{gapRatio?:never;stacking?:never}>;
 export type NativeRadialBarData=DataDefinition<Omit<PlanRadialBarSpec,'gapRatio'|'innerRadiusRatio'>>&Readonly<{gapRatio?:never;innerRadiusRatio?:never}>;
 export interface NativeWindRoseLayoutOptions extends Omit<NativeUnstackedLayoutOptions,'stacking'> {readonly gapRatio?:number;readonly stacking?:'sum'|'percent';readonly stackLabels?:never;}
 export interface NativeRadialBarLayoutOptions extends NativeUnstackedLayoutOptions {readonly gapRatio?:number;readonly innerRadiusRatio?:number;readonly stackLabels?:never;}
-export type NativeChartData = NativeFanData|NativeRegressionData|NativeFlameData|NativeViolinData|NativeDendrogramData|NativeParallelData|NativeWindRoseData|NativeRadialBarData| NativeHeatmapData|NativeVennData|NativeWordCloudData|NativePictorialData|NativeTilemapData|NativeContourData|NativeDependencyWheelData|NativeChordData|NativeArcDiagramData|NativeBulletData|NativeVariwideData|NativeXRangeData|NativeTimelineData|NativeSankeyData|NativePackedBubbleData|NativeSunburstData|NativeVariablePieData|NativeItemData|NativeLollipopData|NativeDumbbellData|NativeBoxplotData|NativeErrorbarData| DataDefinition<Exclude<PlanSpec,{family:'fan'|'regression'|'flame'|'violin'|'dendrogram'|'parallel'|'windrose'|'radialbar'|'heatmap'|'venn'|'wordcloud'|'pictorial'|'tilemap'|'contour'|'dependencywheel'|'arcdiagram'|'chord'|'bullet'|'variwide'|'xrange'|'timeline'|'sankey'|'packedbubble'|'sunburst'|'variablepie'|'item'|'lollipop'|'dumbbell'|'boxplot'|'errorbar'|'funnel'|'pyramid'|'treemap'|'waterfall'}>>|NativeFunnelData|NativePyramidData|NativeTreemapData|NativeWaterfallData;
+export type NativeFinancialData=DataDefinition<import('./plan.js').NativeFinancialPlanSpec>;
+export type NativeCandlestickData=Extract<NativeFinancialData,{type:'candlestick'}>;
+export type NativeOhlcData=Extract<NativeFinancialData,{type:'ohlc'}>;
+export type NativeFinancialPriceData<F extends NativeFinancialPrice=NativeFinancialPrice>=Extract<NativeFinancialData,{type:F}>;
+export type NativeVolumeByPriceData=Extract<NativeFinancialData,{type:'vbp'}>;
+export type NativeFinancialIndicatorData<F extends NativeFinancialIndicator=NativeFinancialIndicator>=DataDefinition<import('./plan.js').NativeFinancialIndicatorPlan<F>>;
+
+export type NativeChartData = NativeFanData|NativeRegressionData|NativeFlameData|NativeViolinData|NativeDendrogramData|NativeParallelData|NativeWindRoseData|NativeRadialBarData| NativeHeatmapData|NativeVennData|NativeWordCloudData|NativePictorialData|NativeTilemapData|NativeContourData|NativeDependencyWheelData|NativeChordData|NativeArcDiagramData|NativeBulletData|NativeVariwideData|NativeXRangeData|NativeTimelineData|NativeGanttData|NativeSankeyData|NativePackedBubbleData|NativeSunburstData|NativeVariablePieData|NativeItemData|NativeLollipopData|NativeDumbbellData|NativeBoxplotData|NativeErrorbarData| DataDefinition<Exclude<PlanSpec,{family:'fan'|'regression'|'flame'|'violin'|'dendrogram'|'parallel'|'windrose'|'radialbar'|'heatmap'|'venn'|'wordcloud'|'pictorial'|'tilemap'|'contour'|'dependencywheel'|'arcdiagram'|'chord'|'bullet'|'variwide'|'xrange'|'timeline'|'sankey'|'packedbubble'|'sunburst'|'variablepie'|'item'|'lollipop'|'dumbbell'|'boxplot'|'errorbar'|'funnel'|'pyramid'|'treemap'|'waterfall'}>>|NativeFunnelData|NativePyramidData|NativeTreemapData|NativeWaterfallData;
 export type NativeChartDiagnostic = Extract<NativePlanningResult,{status:'invalid'}>['diagnostic'];
 export type NativeParetoData=Extract<NativeChartData,{type:'pareto'}>;
 export type NativeRadarData=Extract<NativeChartData,{type:'radar'}>;
@@ -126,8 +136,8 @@ export type NativeAxisOptions<V extends string|number=string|number,Bands extend
 export type NativeAxisScaleOptions<F extends ChartFamily>=F extends 'line'|'scatter'|'bubble'?Readonly<{scale?:NativeLogScaleOptions}>:Readonly<{scale?:never}>;
 export interface NativeAxesOptions<F extends ChartFamily=ChartFamily> {
   readonly grid?:F extends 'timeline'?never:boolean;
-  readonly x?:NativeAxisOptions<F extends 'bullet'|'variwide'|'column'|'bar'?string:F extends 'contour'|'xrange'|'timeline'|'vector'|'windbarb'|'polygon'|'bubble'|'scatter'?number:string|number,F extends 'line'|'area'|'spline'|'areaspline'|'column'|'bar'|'mixed'|'scatter'|'bubble'?true:false>&NativeAxisScaleOptions<F>&(F extends 'histogram'|'bellcurve'|'pareto'|'radar'|'polar'|'windrose'|'waterfall'|'column'|'bar'?{readonly referenceLines?:never}:unknown);
-  readonly y?:F extends 'timeline'?never:NativeAxisOptions<number,F extends 'line'|'area'|'spline'|'areaspline'|'column'|'bar'|'mixed'|'scatter'|'bubble'?true:false>&NativeAxisScaleOptions<F>&(F extends 'xrange'|'histogram'|'bellcurve'|'pareto'|'radar'|'polar'|'windrose'?{readonly referenceLines?:never}:unknown);
+  readonly x?:NativeAxisOptions<F extends 'bullet'|'variwide'|'column'|'bar'?string:F extends 'contour'|'xrange'|'timeline'|'gantt'|'vector'|'windbarb'|'polygon'|'bubble'|'scatter'?number:string|number,F extends 'line'|'area'|'spline'|'areaspline'|'column'|'bar'|'mixed'|'scatter'|'bubble'?true:false>&NativeAxisScaleOptions<F>&(F extends 'histogram'|'bellcurve'|'pareto'|'radar'|'polar'|'windrose'|'waterfall'|'column'|'bar'?{readonly referenceLines?:never}:unknown);
+  readonly y?:F extends 'timeline'?never:NativeAxisOptions<number,F extends 'line'|'area'|'spline'|'areaspline'|'column'|'bar'|'mixed'|'scatter'|'bubble'?true:false>&NativeAxisScaleOptions<F>&(F extends 'xrange'|'gantt'|'histogram'|'bellcurve'|'pareto'|'radar'|'polar'|'windrose'?{readonly referenceLines?:never}:unknown);
 }
 export interface NativePictorialAxesOptions {
   readonly x?:Omit<NativeAxisOptions<string>,'referenceLines'>&Readonly<{referenceLines?:never}>;
@@ -155,7 +165,7 @@ export interface NativeTooltipOptions<F extends ChartFamily=ChartFamily> {
   readonly mode?:TooltipMode;
   readonly content?:F extends 'fan'|'parallel'|'bullet'|'lollipop'|'dumbbell'|'columnpyramid'|'boxplot'|'errorbar'|'arearange'|'areasplinerange'|'columnrange'|'pareto'|'line'|'area'|'streamgraph'|'areaspline'|'spline'|'mixed'|'column'|'bar' ? 'point'|'shared' : 'point';
   readonly pinnable?:boolean;
-  readonly crosshair?:F extends 'fan'|'regression'|'bullet'|'variwide'|'xrange'|'timeline'|'vector'|'windbarb'|'polygon'|'lollipop'|'dumbbell'|'columnpyramid'|'boxplot'|'errorbar'|'arearange'|'areasplinerange'|'columnrange'|'histogram'|'bellcurve'|'pareto'|'waterfall'|'line'|'area'|'streamgraph'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble' ? boolean : never;
+  readonly crosshair?:F extends 'fan'|'regression'|'bullet'|'variwide'|'xrange'|'timeline'|'gantt'|'vector'|'windbarb'|'polygon'|'lollipop'|'dumbbell'|'columnpyramid'|'boxplot'|'errorbar'|'arearange'|'areasplinerange'|'columnrange'|'histogram'|'bellcurve'|'pareto'|'waterfall'|'line'|'area'|'streamgraph'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble' ? boolean : never;
 }
 export interface NativeAnimationOptions {
   readonly enabled?:boolean;
@@ -185,12 +195,12 @@ export interface NativeItemLayoutOptions {readonly columns?:number;readonly minR
 export type NativeLayoutOptions=NativeStackedLayoutOptions|NativeUnstackedLayoutOptions;
 export type NativeNumericWindow=readonly[number,number];
 export interface NativeCategoryWindow {readonly firstId:string;readonly lastId:string;}
-export type NativeViewportValue<F extends ChartFamily=ChartFamily>=F extends 'variwide'?Readonly<{y?:NativeNumericWindow}>:F extends 'flame'|'xrange'|'timeline'?Readonly<{x?:NativeNumericWindow}>:F extends 'pareto'?Readonly<{x?:NativeCategoryWindow}>:F extends 'column'|'bar'
+export type NativeViewportValue<F extends ChartFamily=ChartFamily>=F extends 'variwide'|'vbp'?Readonly<{y?:NativeNumericWindow}>:F extends 'flame'|'xrange'|'timeline'|'gantt'?Readonly<{x?:NativeNumericWindow}>:F extends 'pareto'?Readonly<{x?:NativeCategoryWindow}>:F extends 'column'|'bar'
   ? Readonly<{x?:NativeCategoryWindow;y?:NativeNumericWindow}>
   : F extends 'contour'|'vector'|'windbarb'|'networkgraph'|'packedbubble'|'treegraph'|'organization'|'polygon'|'bubble'|'scatter'?Readonly<{x?:NativeNumericWindow;y?:NativeNumericWindow}>:PlanViewportValue;
 export interface NativeViewportOptions<F extends ChartFamily=ChartFamily> {
   /** Data axes; horizontal bars map category X to the physical vertical axis. */
-  readonly axes?:F extends 'variwide'?'y':F extends 'packedbubble'|'sankey'?'xy':F extends 'flame'|'xrange'|'timeline'|'pareto'?'x':'x'|'y'|'xy';
+  readonly axes?:F extends 'variwide'|'vbp'?'y':F extends 'packedbubble'|'sankey'?'xy':F extends 'flame'|'xrange'|'timeline'|'gantt'|'pareto'?'x':'x'|'y'|'xy';
   readonly pinch?:boolean;
   /** Two-finger pan leaves one-finger point exploration available. */
   readonly pan?:boolean;
@@ -228,14 +238,14 @@ export interface NativeChartOptionGroups<F extends ChartFamily=ChartFamily> {
   readonly subtitle?:string;
   /** Value suffix; independent of axis titles. Gauges use data.unit. */
   readonly format?:F extends 'flame'|'violin'|'dendrogram'|'parallel'|'gauge'|'vector'|'windbarb' ? never : F extends 'mixed'?NativeMixedFormatOptions:NativeFormatOptions;
-  readonly axes?:F extends 'mixed'?NativeMixedAxesOptions:F extends 'flame'?NativeFlameAxesOptions:F extends 'violin'?NativeViolinAxesOptions:F extends 'dendrogram'?NativeDendrogramAxesOptions:F extends 'parallel'?NativeParallelAxesOptions:F extends 'heatmap'?NativeHeatmapAxesOptions:F extends 'pictorial'?NativePictorialAxesOptions:F extends 'fan'|'regression'|'contour'|'bullet'|'variwide'|'xrange'|'timeline'|'vector'|'windbarb'|'polygon'|'lollipop'|'dumbbell'|'columnpyramid'|'boxplot'|'errorbar'|'arearange'|'areasplinerange'|'columnrange'|'histogram'|'bellcurve'|'pareto'|'radar'|'polar'|'windrose'|'waterfall'|'line'|'area'|'streamgraph'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble' ? NativeAxesOptions<F> : never;
-  readonly legend?:F extends 'flame'|'dendrogram'|'heatmap'|'gauge'|'treemap' ? never : NativeLegendOptions;
+  readonly axes?:F extends 'mixed'?NativeMixedAxesOptions:F extends 'flame'?NativeFlameAxesOptions:F extends 'violin'?NativeViolinAxesOptions:F extends 'dendrogram'?NativeDendrogramAxesOptions:F extends 'parallel'?NativeParallelAxesOptions:F extends 'heatmap'?NativeHeatmapAxesOptions:F extends 'pictorial'?NativePictorialAxesOptions:F extends 'fan'|'regression'|'contour'|'bullet'|'variwide'|'xrange'|'timeline'|'gantt'|'vector'|'windbarb'|'polygon'|'lollipop'|'dumbbell'|'columnpyramid'|'boxplot'|'errorbar'|'arearange'|'areasplinerange'|'columnrange'|'histogram'|'bellcurve'|'pareto'|'radar'|'polar'|'windrose'|'waterfall'|'line'|'area'|'streamgraph'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble'|NativeFinancialFamily ? NativeAxesOptions<F> : never;
+  readonly legend?:F extends 'flame'|'dendrogram'|'heatmap'|'gauge'|'treemap'|'gantt' ? never : NativeLegendOptions;
   readonly tooltip?:NativeTooltipOptions<F>;
   readonly animation?:NativeAnimationOptions;
   readonly interaction?:NativeInteractionOptions;
   readonly colorAxis?:F extends 'heatmap'?NativeHeatmapColorAxisOptions:F extends 'tilemap'?NativeTilemapColorAxisOptions:never;
-  readonly layout?:F extends 'pie'?NativePieLayoutOptions:F extends 'donut'?NativeDonutLayoutOptions:F extends 'gauge'?NativeGaugeLayoutOptions:F extends 'flame'?NativeFlameLayoutOptions:F extends 'violin'?NativeViolinLayoutOptions:F extends 'dendrogram'?NativeDendrogramLayoutOptions:F extends 'parallel'?NativeParallelLayoutOptions:F extends 'windrose'?NativeWindRoseLayoutOptions:F extends 'radialbar'?NativeRadialBarLayoutOptions:F extends 'heatmap'?NativeHeatmapLayoutOptions:F extends 'venn'?NativeVennLayoutOptions:F extends 'wordcloud'?NativeWordCloudLayoutOptions:F extends 'pictorial'?NativePictorialLayoutOptions:F extends 'tilemap'?NativeTilemapLayoutOptions:F extends 'contour'?NativeContourLayoutOptions:F extends 'dependencywheel'|'chord'?NativeRadialRelationshipLayoutOptions:F extends 'arcdiagram'?NativeArcDiagramLayoutOptions:F extends 'bullet'?NativeBulletLayoutOptions:F extends 'variwide'?NativeVariwideLayoutOptions:F extends 'xrange'?NativeXRangeLayoutOptions:F extends 'timeline'?NativeTimelineLayoutOptions:F extends 'sankey'?NativeSankeyLayoutOptions:F extends 'treegraph'|'organization'?NativeHierarchyLayoutOptions:F extends 'packedbubble'?NativeUnstackedLayoutOptions&Readonly<{splitSeries?:boolean}>:F extends 'variablepie'?NativeVariablePieLayoutOptions:F extends 'item'?NativeItemLayoutOptions:F extends 'lollipop'|'dumbbell'?NativeMarkerGlyphLayoutOptions:F extends 'boxplot'?NativeBoxplotLayoutOptions:F extends 'errorbar'?NativeErrorbarLayoutOptions:F extends 'funnel'?NativeFunnelLayoutOptions:F extends 'pyramid'?NativePyramidLayoutOptions:F extends 'column'|'bar'?NativeLayoutOptions|NativeGroupedStackLayoutOptions:F extends 'area'|'areaspline'?NativeLayoutOptions:never;
-  readonly viewport?:F extends 'fan'|'regression'|'flame'|'contour'|'variwide'|'xrange'|'timeline'|'sankey'|'vector'|'windbarb'|'packedbubble'|'networkgraph'|'treegraph'|'organization'|'polygon'|'lollipop'|'dumbbell'|'columnpyramid'|'boxplot'|'errorbar'|'arearange'|'areasplinerange'|'columnrange'|'pareto'|'waterfall'|'line'|'area'|'streamgraph'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble'?NativeViewportOptions<F>:never;
+  readonly layout?:F extends 'pie'?NativePieLayoutOptions:F extends 'donut'?NativeDonutLayoutOptions:F extends 'gauge'?NativeGaugeLayoutOptions:F extends 'flame'?NativeFlameLayoutOptions:F extends 'violin'?NativeViolinLayoutOptions:F extends 'dendrogram'?NativeDendrogramLayoutOptions:F extends 'parallel'?NativeParallelLayoutOptions:F extends 'windrose'?NativeWindRoseLayoutOptions:F extends 'radialbar'?NativeRadialBarLayoutOptions:F extends 'heatmap'?NativeHeatmapLayoutOptions:F extends 'venn'?NativeVennLayoutOptions:F extends 'wordcloud'?NativeWordCloudLayoutOptions:F extends 'pictorial'?NativePictorialLayoutOptions:F extends 'tilemap'?NativeTilemapLayoutOptions:F extends 'contour'?NativeContourLayoutOptions:F extends 'dependencywheel'|'chord'?NativeRadialRelationshipLayoutOptions:F extends 'arcdiagram'?NativeArcDiagramLayoutOptions:F extends 'bullet'?NativeBulletLayoutOptions:F extends 'variwide'?NativeVariwideLayoutOptions:F extends 'xrange'?NativeXRangeLayoutOptions:F extends 'timeline'?NativeTimelineLayoutOptions:F extends 'gantt'?NativeGanttLayoutOptions:F extends 'sankey'?NativeSankeyLayoutOptions:F extends 'treegraph'|'organization'?NativeHierarchyLayoutOptions:F extends 'packedbubble'?NativeUnstackedLayoutOptions&Readonly<{splitSeries?:boolean}>:F extends 'variablepie'?NativeVariablePieLayoutOptions:F extends 'item'?NativeItemLayoutOptions:F extends 'lollipop'|'dumbbell'?NativeMarkerGlyphLayoutOptions:F extends 'boxplot'?NativeBoxplotLayoutOptions:F extends 'errorbar'?NativeErrorbarLayoutOptions:F extends 'funnel'?NativeFunnelLayoutOptions:F extends 'pyramid'?NativePyramidLayoutOptions:F extends 'column'|'bar'?NativeLayoutOptions|NativeGroupedStackLayoutOptions:F extends 'area'|'areaspline'?NativeLayoutOptions:never;
+  readonly viewport?:F extends 'fan'|'regression'|'flame'|'contour'|'variwide'|'xrange'|'timeline'|'gantt'|'sankey'|'vector'|'windbarb'|'packedbubble'|'networkgraph'|'treegraph'|'organization'|'polygon'|'lollipop'|'dumbbell'|'columnpyramid'|'boxplot'|'errorbar'|'arearange'|'areasplinerange'|'columnrange'|'pareto'|'waterfall'|'line'|'area'|'streamgraph'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble'|NativeFinancialFamily?NativeViewportOptions<F>:never;
   readonly appearance?:NativeAppearanceOptions<F>;
 }
 /** Isoline thresholds are required for Contour; appearance groups stay optional. */

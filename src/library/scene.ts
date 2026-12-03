@@ -11,11 +11,15 @@ import {ownTilemapScene,ownTilemapCells,ownTilemapPoint,tilemapCellsSvg} from '.
 import {ownContourSource,ownContourPoint,validateContourScene} from './contour-scene.js';
 import {relationshipFamily,ownRelationshipPoint,validateRelationshipScene,relationshipAnnotations} from './relationship-scene.js';
 import {ownTemporalObservation,ownTemporalSource} from './temporal-scene.js';
+import {ganttConnectorSvg,ownGantt} from './gantt-scene.js';
+import {derivedCandlesSvg,financialPartsSvg,ownCandleAppearance,ownFinancialParts,ownFinancialValue} from './financial-scene.js';
+import {isNativeFinancialFamily,isNativeFinancialIndicator,usesDerivedCandles} from './financial-families.js';
+import {isChartFamily,isHorizontalBarFamily} from './chart-capabilities.js';
 import {ownPictorialScene,ownPictorialPoint} from './pictorial-scene.js';
 import {ownPictorialHit} from './pictorial-hit.js';
 import {ownPolygon} from './polygon-hit.js';
 import {ownPolarGrid,polarGridSvg} from './polar-grid.js';
-import type { NativeScene,NativeMarkerStyle,NativeReferenceStyle,NativeReferenceBandStyle,NativePointAppearance,NativeAxisLabel } from './contracts.js';
+import type { ChartFamily,Observation,NativeScene,NativeMarkerStyle,NativeReferenceStyle,NativeReferenceBandStyle,NativePointAppearance,NativeAxisLabel } from './contracts.js';
 import {ownComparisonScene,ownComparisonPoint} from './comparison-scene.js';
 import {comparisonBackground,comparisonForeground,comparisonGrid} from './comparison-render.js';
 import { identityKey } from './contracts.js';
@@ -48,8 +52,8 @@ export type ScenePresentation = Readonly<{
 /** Validate and own transport data once, never during each touch frame. */
 export function ownScene(input: NativeScene): NativeScene {
   if (owned.has(input)) return input;
-  if (input.observations.length > 10000 || input.series.length > 16 || (input.legend?.length??0)>16 || input.grid.length > (input.family==='xrange'?256:32) || input.labels.length > 64
-    || (input.annotations?.length ?? 0)>(['sankey','timeline'].includes(input.family)?128:64) || (input.yLabels?.length??0)>(input.family==='xrange'?256:64)
+  if (input.observations.length > 10000 || input.series.length > 16 || (input.legend?.length??0)>16 || input.grid.length > (input.family==='xrange'?256:input.family==='gantt'?512:32) || input.labels.length > 64
+    || (input.annotations?.length ?? 0)>(['sankey','timeline'].includes(input.family)?128:64) || (input.yLabels?.length??0)>(input.family==='xrange'?256:input.family==='gantt'?512:64)
     || input.series.reduce((n,s)=>n+(s.circles?.length??0)+(s.bars?.length??0),0)>10000
     || input.series.some(s => (s.circles?.length ?? 0)>10000 || (s.bars?.length ?? 0) > 10000 || ((s.path?.length ?? 0)+(s.areaPath?.length??0)+(s.nodePath?.length??0)) > 1000000)) {
     throw new Error('Unbounded native scene');
@@ -85,6 +89,7 @@ export function ownScene(input: NativeScene): NativeScene {
     ...ownPictorialScene(input),
     ...ownTilemapScene(input),
     ...ownTemporalSource(input),
+    ...(input.family==='gantt'||input.gantt!==undefined?{gantt:ownGantt(input)}:{}),
     schema: input.schema, family: input.family, title: input.title, description: input.description,
     unit: input.unit, width: input.width, height: input.height,
     ...(input.clip?{clip:{x:input.clip.x,y:input.clip.y,width:input.clip.width,height:input.clip.height}}:{}),
@@ -97,12 +102,13 @@ export function ownScene(input: NativeScene): NativeScene {
       ...(s.path === undefined ? {} : {path: s.path}),
       ...(s.areaPath===undefined?{}:{areaPath:s.areaPath}),
       ...(s.nodePath===undefined?{}:{nodePath:s.nodePath}),
+      ...(s.financialParts===undefined?{}:{financialParts:ownFinancialParts(s.financialParts,input)}),
       ...(s.fill === undefined ? {} : {fill:s.fill}),
       ...(s.circles === undefined ? {} : {circles:s.circles.map(c=>{const pointId=ownPrimitiveId(c);return {...(pointId===undefined?{}:{pointId}),cx:c.cx,cy:c.cy,radius:c.radius};})}),
-      ...(s.bars === undefined ? {} : {bars: s.bars.map(r => {const pointId=ownPrimitiveId(r);return {...(pointId===undefined?{}:{pointId}),x:r.x,y:r.y,width:r.width,height:r.height};})})})),
+      ...(s.bars === undefined ? {} : {bars: s.bars.map(r => {const pointId=ownPrimitiveId(r);return {...(pointId===undefined?{}:{pointId}),x:r.x,y:r.y,width:r.width,height:r.height,...ownCandleAppearance(r,input.family)};})})})),
     observations: input.observations.map(p => ({...(p.valueAxis===undefined?{}:{valueAxis:p.valueAxis}),id: {seriesId: p.id.seriesId, pointId: p.id.pointId},
       ...(p.vector?{vector:{dx:p.vector.dx,dy:p.vector.dy}}:{}),...(p.wind?{wind:{direction:p.wind.direction}}:{}),...(p.yValue===undefined?{}:{yValue:p.yValue}),
-      label: p.label, seriesName: p.seriesName, value: p.value,...(p.fan?{fan:ownFanValue(p.fan)}:{}),...(p.regression?{regression:ownRegressionValue(p.regression)}:{}),...(p.flame?{flame:ownFlameValue(p.flame)}:{}),...(p.violin?{violin:ownViolinValue(p.violin)}:{}),...(p.dendrogram?{dendrogram:ownDendrogramValue(p.dendrogram)}:{}),...(p.parallel?{parallel:ownParallelValue(p.parallel)}:{}),...ownHeatmapPoint(p,input.family),...ownVennPoint(p,input.family),...ownContourPoint(p,input.family),...ownComparisonPoint(p,input.family),...ownPictorialPoint(p,input.family),...ownTilemapPoint(p,input.family),...ownRelationshipPoint(p,input.family),...ownTemporalObservation(p,input.family),...(p.sankey?{sankey:p.sankey.type==='node'?{type:'node' as const,incoming:p.sankey.incoming,outgoing:p.sankey.outgoing,...(p.sankey.geometryOmitted?{geometryOmitted:true as const}:{})}:{type:'link' as const,from:p.sankey.from,to:p.sankey.to,fromLabel:p.sankey.fromLabel,toLabel:p.sankey.toLabel,...(p.sankey.geometryOmitted?{geometryOmitted:true as const}:{})}}:{}),...(p.node?{node:p.node.directed===false?{incoming:p.node.incoming,outgoing:p.node.outgoing,directed:false as const}:{incoming:p.node.incoming,outgoing:p.node.outgoing,depth:p.node.depth,...(p.node.directed?{directed:true as const}:{})}}:{}),...(p.stem?{stem:{x:p.stem.x,startY:p.stem.startY,endY:p.stem.endY}}:{}),...(p.minimumValue===undefined?{}:{minimumValue:p.minimumValue}),...(p.q1Value===undefined?{}:{q1Value:p.q1Value}),...(p.medianValue===undefined?{}:{medianValue:p.medianValue}),...(p.q3Value===undefined?{}:{q3Value:p.q3Value}),...(p.maximumValue===undefined?{}:{maximumValue:p.maximumValue}),...(p.lowValue===undefined?{}:{lowValue:p.lowValue}),...(p.highValue===undefined?{}:{highValue:p.highValue}), x: p.x, y: p.y, color: pointColors.get(identityKey(p.id))??p.color,
+      label: p.label, seriesName: p.seriesName, value: p.value,...(p.financial?{financial:ownFinancialValue(p.financial,input.family)}:{}),...(p.fan?{fan:ownFanValue(p.fan)}:{}),...(p.regression?{regression:ownRegressionValue(p.regression)}:{}),...(p.flame?{flame:ownFlameValue(p.flame)}:{}),...(p.violin?{violin:ownViolinValue(p.violin)}:{}),...(p.dendrogram?{dendrogram:ownDendrogramValue(p.dendrogram)}:{}),...(p.parallel?{parallel:ownParallelValue(p.parallel)}:{}),...ownHeatmapPoint(p,input.family),...ownVennPoint(p,input.family),...ownContourPoint(p,input.family),...ownComparisonPoint(p,input.family),...ownPictorialPoint(p,input.family),...ownTilemapPoint(p,input.family),...ownRelationshipPoint(p,input.family),...ownTemporalObservation(p,input.family),...(p.sankey?{sankey:p.sankey.type==='node'?{type:'node' as const,incoming:p.sankey.incoming,outgoing:p.sankey.outgoing,...(p.sankey.geometryOmitted?{geometryOmitted:true as const}:{})}:{type:'link' as const,from:p.sankey.from,to:p.sankey.to,fromLabel:p.sankey.fromLabel,toLabel:p.sankey.toLabel,...(p.sankey.geometryOmitted?{geometryOmitted:true as const}:{})}}:{}),...(p.node?{node:p.node.directed===false?{incoming:p.node.incoming,outgoing:p.node.outgoing,directed:false as const}:{incoming:p.node.incoming,outgoing:p.node.outgoing,depth:p.node.depth,...(p.node.directed?{directed:true as const}:{})}}:{}),...(p.stem?{stem:{x:p.stem.x,startY:p.stem.startY,endY:p.stem.endY}}:{}),...(p.minimumValue===undefined?{}:{minimumValue:p.minimumValue}),...(p.q1Value===undefined?{}:{q1Value:p.q1Value}),...(p.medianValue===undefined?{}:{medianValue:p.medianValue}),...(p.q3Value===undefined?{}:{q3Value:p.q3Value}),...(p.maximumValue===undefined?{}:{maximumValue:p.maximumValue}),...(p.lowValue===undefined?{}:{lowValue:p.lowValue}),...(p.highValue===undefined?{}:{highValue:p.highValue}), x: p.x, y: p.y, color: pointColors.get(identityKey(p.id))??p.color,
       ...(p.hit?{hit:p.hit.type==='compoundPolygon'?ownPictorialHit(p.hit,input.width,input.height):p.hit.type==='polygon'?ownPolygon(p.hit,input):p.hit.type==='sector'?{type:p.hit.type,cx:p.hit.cx,cy:p.hit.cy,radius:p.hit.radius,innerRadius:p.hit.innerRadius,start:p.hit.start,end:p.hit.end}:{type:p.hit.type,cx:p.hit.cx,cy:p.hit.cy,radius:p.hit.radius}}:{}),...(p.sizeValue===undefined?{}:{sizeValue:p.sizeValue}),...(p.xValue===undefined?{}:{xValue:p.xValue}),...(p.percentage===undefined?{}:{percentage:p.percentage}),...(p.valueUnit===undefined?{}:{valueUnit:p.valueUnit}),...(p.computedKind===undefined?{}:{computedKind:p.computedKind}),...(p.subtotal===undefined?{}:{subtotal:p.subtotal}),...(p.incomplete===undefined?{}:{incomplete:p.incomplete}),...(p.group?{group:{key:p.group.key,label:p.group.label,coordinate:p.group.coordinate}}:{})})),
     grid: input.grid.map(g => ({y: g.y, label: g.label,...ownTickValue(g)})), labels: input.labels.map(l => ({x: l.x, label: l.label,...ownTickValue(l)})),
     ...(input.annotations?{annotations:relationshipAnnotations(input).map(a=>({x:a.x,y:a.y,text:a.text,role:a.role,...(a.box?{box:{width:a.box.width,height:a.box.height,seriesId:a.box.seriesId}}:{}),...(a.stackTotal?{stackTotal:{value:a.stackTotal.value,sign:a.stackTotal.sign,...(a.stackTotal.percentage?{percentage:true as const}:{})}}:{})}))}:{}),
@@ -113,15 +119,15 @@ export function ownScene(input: NativeScene): NativeScene {
   };
   const finite = (...xs: number[]) => xs.every(Number.isFinite);
   const text = (value: string, max: number) => typeof value === 'string' && value.length <= max;
-  if(scene.clip&&(!['sankey','treegraph','organization','networkgraph','packedbubble'].includes(scene.family)||!finite(scene.clip.x,scene.clip.y,scene.clip.width,scene.clip.height)||scene.clip.x<0||scene.clip.y<0||scene.clip.width<=0||scene.clip.height<=0||scene.clip.x+scene.clip.width>scene.width||scene.clip.y+scene.clip.height>scene.height))throw Error('Invalid plot clip');
+  if(scene.clip&&(!isNativeFinancialIndicator(scene.family)&&!['pointandfigure','sankey','treegraph','organization','networkgraph','packedbubble'].includes(scene.family)||!finite(scene.clip.x,scene.clip.y,scene.clip.width,scene.clip.height)||scene.clip.x<0||scene.clip.y<0||scene.clip.width<=0||scene.clip.height<=0||scene.clip.x+scene.clip.width>scene.width||scene.clip.y+scene.clip.height>scene.height))throw Error('Invalid plot clip');
   const summary=scene.distribution;
   if(summary&&(!['histogram','bellcurve'].includes(scene.family)||summary.derived!==true||!Number.isInteger(summary.sampleCount)||summary.sampleCount<0||summary.sampleCount>10000||summary.mean!==undefined&&!Number.isFinite(summary.mean)||summary.sampleStandardDeviation!==undefined&&(!Number.isFinite(summary.sampleStandardDeviation)||summary.sampleStandardDeviation<0)))throw Error('Invalid distribution summary');
-  if (scene.schema !== 'nc-native-scene/0' || !['fan','regression','flame','violin','dendrogram','parallel','heatmap','venn','wordcloud','pictorial','tilemap','contour','dependencywheel','arcdiagram','chord','bullet','variwide','xrange','timeline','sankey','vector','windbarb','networkgraph','packedbubble','sunburst','treegraph','organization','variablepie','item','polygon','areaspline','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','histogram','bellcurve','funnel','pyramid','pareto','radar','polar','windrose','radialbar','treemap','waterfall','line','area','streamgraph','areaspline','spline','mixed','scatter','column','bar','pie','donut','gauge','bubble'].includes(scene.family)
+  if (scene.schema !== 'nc-native-scene/0' || !isChartFamily(scene.family)
     || !finite(scene.width, scene.height) || scene.width <= 0 || scene.height <= 0
     || scene.width > 10000 || scene.height > 10000 || scene.observations.length > 10000
-    || scene.series.length > 16 || scene.grid.length > (scene.family==='xrange'?256:32) || scene.labels.length > 64
+    || scene.series.length > 16 || scene.grid.length > (scene.family==='xrange'?256:scene.family==='gantt'?512:32) || scene.labels.length > (scene.family==='gantt'?512:64)
     || !text(scene.title, scene.family==='pictorial'?512:scene.family==='tilemap'?512:200) || !text(scene.description, scene.family==='pictorial'?2048:scene.family==='tilemap'?2048:1000) || !text(scene.unit, 64)
-    || scene.series.reduce((n, s) => n + ((s.path?.length ?? 0)+(s.areaPath?.length??0)+(s.nodePath?.length??0)), 0) > 2000000) {
+    || scene.series.reduce((n, s) => n + ((s.path?.length ?? 0)+(s.areaPath?.length??0)+(s.nodePath?.length??0)+(s.financialParts?.reduce((length,part)=>length+(part.path?.length??0),0)??0)), 0) > 2000000) {
     throw new Error('Unsupported or unbounded native scene');
   }
   validateRelationshipScene(scene);
@@ -150,7 +156,7 @@ export function ownScene(input: NativeScene): NativeScene {
     if(s.fill!==undefined && typeof s.fill!=='boolean') throw new Error('Invalid fill');
     for(const c of s.circles??[]){if(c.pointId===undefined)legacyPointSeries.add(s.id);primitiveId(s.id,c.pointId,'circle');if(!validCircle(c))throw new Error('Invalid circle');}
     if(s.path)validateNativePath(s.path,scene.width,scene.height);
-    if(s.nodePath!==undefined){if(!relationshipFamily(scene.family)||typeof s.nodePath!=='string'||s.nodePath.length>1000000||!path.test(s.nodePath))throw Error('Invalid relationship node path');validateNativePath(s.nodePath,scene.width,scene.height);}
+    if(s.nodePath!==undefined){if((!relationshipFamily(scene.family)&&scene.family!=='gantt')||typeof s.nodePath!=='string'||s.nodePath.length>1000000||!path.test(s.nodePath))throw Error('Invalid relationship node path');validateNativePath(s.nodePath,scene.width,scene.height);}
     if(s.areaPath!==undefined){if(!['fan','violin','pictorial','dependencywheel','arcdiagram','chord','sankey','vector','windbarb','polygon','radar','area','streamgraph','areaspline','arearange','areasplinerange','mixed'].includes(scene.family)||typeof s.areaPath!=='string'||s.areaPath.length>1000000||!path.test(s.areaPath))throw Error('Invalid area path');validateNativePath(s.areaPath,scene.width,scene.height);}
     if ((s.bars?.length ?? 0) > 10000) throw new Error('Unbounded bars');
     for (const r of s.bars ?? []) {
@@ -195,7 +201,7 @@ export function ownScene(input: NativeScene): NativeScene {
     if(scene.family==='windbarb'&&!p.wind)throw Error('Missing wind metadata');
     if(p.xValue!==undefined&&!Number.isFinite(p.xValue))throw new Error('Invalid x value');
     if(p.percentage!==undefined&&(!Number.isFinite(p.percentage)||p.percentage<0||p.percentage>100))throw new Error('Invalid percentage');
-    if(p.group&&(!['fan','parallel','bullet','variwide','histogram','bellcurve','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','pareto','line','area','streamgraph','areaspline','spline','mixed','column','bar'].includes(scene.family)||!text(p.group.key,256)||!p.group.key||!text(p.group.label,['bullet','variwide'].includes(scene.family)?256:200)||!finite(p.group.coordinate)||p.group.coordinate<0||p.group.coordinate>((scene.family==='bar'||scene.family==='bullet'&&scene.bulletOrientation==='horizontal')?scene.height:scene.width)))throw new Error('Invalid observation group');
+    if(p.group&&(!isNativeFinancialFamily(scene.family)&&!['fan','parallel','bullet','variwide','histogram','bellcurve','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','pareto','line','area','streamgraph','areaspline','spline','mixed','column','bar'].includes(scene.family)||!text(p.group.key,256)||!p.group.key||!text(p.group.label,['bullet','variwide'].includes(scene.family)?256:200)||!finite(p.group.coordinate)||p.group.coordinate<0||p.group.coordinate>((isHorizontalBarFamily(scene.family)||scene.family==='bullet'&&scene.bulletOrientation==='horizontal')?scene.height:scene.width)))throw new Error('Invalid observation group');
     if(p.group){const coordinateKey=groupCoordinates.get(p.group.coordinate);if(coordinateKey!==undefined&&coordinateKey!==p.group.key)throw new Error('Ambiguous observation group coordinate');groupCoordinates.set(p.group.coordinate,p.group.key);const previous=groups.get(p.group.key);if(previous&&(previous.coordinate!==p.group.coordinate||previous.label!==p.group.label))throw new Error('Inconsistent observation group');groups.set(p.group.key,p.group);const members=groupSeries.get(p.group.key)??new Set<string>();if(members.has(p.id.seriesId))throw new Error('Duplicate series in observation group');members.add(p.id.seriesId);groupSeries.set(p.group.key,members);}
     const h=p.hit;
     if(h&&h.type!=='polygon'&&h.type!=='compoundPolygon'){
@@ -215,12 +221,12 @@ export function ownScene(input: NativeScene): NativeScene {
     if(ordered.length&&ordered.at(-1)!.end-ordered[0]!.start>Math.PI*2+1e-10)throw new Error('Invalid radial turn');
   }
   for(const a of scene.annotations??[])if(a.stackTotal&&(!['column','bar','area','areaspline'].includes(scene.family)||!Number.isFinite(a.stackTotal.value)||!['positive','negative'].includes(a.stackTotal.sign)||a.stackTotal.percentage!==undefined&&a.stackTotal.percentage!==true))throw Error('Invalid stack total');
-  for(const a of scene.annotations??[])if(a.box&&(!['flame','dendrogram','heatmap','venn','contour','dependencywheel','arcdiagram','chord','timeline','sankey','sunburst','treemap','treegraph','organization','networkgraph','packedbubble'].includes(scene.family)||!finite(a.box.width,a.box.height)||a.box.width<=0||a.box.height<=0||a.x-a.box.width/2<0||a.x+a.box.width/2>scene.width||a.y-a.box.height/2<0||a.y+a.box.height/2>scene.height||!seriesIds.has(a.box.seriesId)))throw Error('Invalid annotation box');
+  for(const a of scene.annotations??[])if(a.box&&(!['flags','flame','dendrogram','heatmap','venn','contour','dependencywheel','arcdiagram','chord','timeline','sankey','sunburst','treemap','treegraph','organization','networkgraph','packedbubble'].includes(scene.family)||!finite(a.box.width,a.box.height)||a.box.width<=0||a.box.height<=0||a.x-a.box.width/2<0||a.x+a.box.width/2>scene.width||a.y-a.box.height/2<0||a.y+a.box.height/2>scene.height||!seriesIds.has(a.box.seriesId)))throw Error('Invalid annotation box');
   for (const g of scene.grid) if (!finite(g.y) || g.y < 0 || g.y > scene.height || !text(g.label, 128)) throw new Error('Invalid grid');
-  for (const l of scene.labels) if (!finite(l.x) || l.x < 0 || l.x > scene.width || !text(l.label,scene.family==='heatmap'?512:['pictorial','bullet','variwide'].includes(scene.family)?256:128)) throw new Error('Invalid label');
+  for (const l of scene.labels) if (!finite(l.x) || l.x < 0 || l.x > scene.width || !text(l.label,scene.family==='heatmap'||scene.family==='gantt'?512:['pictorial','bullet','variwide'].includes(scene.family)?256:128)) throw new Error('Invalid label');
   for(const a of scene.annotations??[])if(!finite(a.x,a.y)||a.x<0||a.x>scene.width||a.y<0||a.y>scene.height||!text(a.text,200)||!['value','label'].includes(a.role))throw new Error('Invalid annotation');
   const labelIds=new Set<string>();
-  for(const l of scene.yLabels??[]){if(!text(l.id,['bullet','variwide','xrange','timeline'].includes(scene.family)?256:128)||!l.id||labelIds.has(l.id)||!finite(l.y)||l.y<0||l.y>scene.height||!text(l.label,scene.family==='heatmap'?512:['bullet','variwide','xrange'].includes(scene.family)?256:128))throw new Error('Invalid category label');labelIds.add(l.id);}
+  for(const l of scene.yLabels??[]){if(!text(l.id,['bullet','variwide','xrange','timeline','gantt'].includes(scene.family)?256:128)||!l.id||labelIds.has(l.id)||!finite(l.y)||l.y<0||l.y>scene.height||!text(l.label,scene.family==='heatmap'||scene.family==='gantt'?512:['bullet','variwide','xrange'].includes(scene.family)?256:128))throw new Error('Invalid category label');labelIds.add(l.id);}
   // Deep freeze only owned data. Consumer objects and arrays remain untouched.
   const freeze = (value: object): void => {
     for (const child of Object.values(value)) if (child && typeof child === 'object') freeze(child);
@@ -241,7 +247,7 @@ export function sameScenePaint(a:NativeScene,b:NativeScene):boolean{
 }
 export function sceneMotionSignature(scene:NativeScene):string{
   scene=ownScene(scene);const revision=revisions.get(scene)!;
-  return revision.motion??=JSON.stringify({series:scene.series.map(({path,areaPath,nodePath,bars,circles,fill,cells,textGlyphs})=>({path,areaPath,nodePath,bars,circles,fill,cells,textGlyphs})),bulletBands:scene.bulletBands,bulletTargets:scene.bulletTargets});
+  return revision.motion??=JSON.stringify({series:scene.series.map(({path,areaPath,nodePath,bars,circles,fill,cells,textGlyphs,financialParts})=>({path,areaPath,nodePath,bars,circles,fill,cells,textGlyphs,financialParts})),bulletBands:scene.bulletBands,bulletTargets:scene.bulletTargets,ganttDependencies:scene.gantt?.dependencies});
 }
 
 /** Update bounded presentation without planning, copying geometry or rebuilding hit indices. */
@@ -333,6 +339,18 @@ export function sceneTransform(scene:NativeScene,viewport:Readonly<{width:number
   const sx=uniform?scale:viewport.width/scene.width,sy=uniform?scale:viewport.height/scene.height;
   return {sx,sy,x:(viewport.width-scene.width*sx)/2,y:(viewport.height-scene.height*sy)/2};
 }
+function candlePaint(scene:NativeScene,overrides:ReadonlyMap<string,string>,surface:string):ReadonlyMap<string,string>{
+  const paint=new Map(overrides);
+  const dark=parseInt(surface.slice(1,3),16)+parseInt(surface.slice(3,5),16)+parseInt(surface.slice(5,7),16)<384;
+  for(const point of scene.observations){
+    const price=point.financial;
+    if(!price||price.open===null||price.close===null)continue;
+    const key=identityKey(point.id);
+    if(!paint.has(key))paint.set(key,price.close>=price.open?(dark?'#4ADE80':'#15803D'):(dark?'#FB7185':'#BE123C'));
+  }
+  return paint;
+}
+
 export function sceneSvg(scene: NativeScene, gridColor: string, viewport?: Readonly<{width:number;height:number}>, showGrid=true, options:Readonly<{parallelAxes?:boolean;parallelTicks?:boolean;surfaceColor?:string;showMarkers?:boolean;strokeWidth?:number;markerSize?:number;markerStyle?:NativeMarkerStyle;layer?:'all'|'grid'|'series'|'references';seriesIds?:readonly string[]}>={}): string {
   scene = ownScene(scene);
   if (!color.test(gridColor)) throw new Error('Invalid grid color');
@@ -352,7 +370,7 @@ export function sceneSvg(scene: NativeScene, gridColor: string, viewport?: Reado
     const surface=options.surfaceColor??'#FFFFFF',surfaceLightness=parseInt(surface.slice(1,3),16)+parseInt(surface.slice(3,5),16)+parseInt(surface.slice(5,7),16),bandColor=surfaceLightness<384?'#84B5FF':'#2C6DCD';
     bandBackground=scene.referenceBands.flatMap(band=>band.status==='visible'?[`<rect x="${band.box.x}" y="${band.box.y}" width="${band.box.width}" height="${band.box.height}" fill="${band.color??bandColor}" fill-opacity="${band.opacity??.12}"/>`]:[]).join('');
   }
-  const grid=baseLayer&&showGrid?(scene.parallel?(options.parallelAxes===false?'':parallelGridSvg(scene.parallel,gridColor,options.parallelTicks!==false)):scene.family==='bullet'?comparisonGrid(scene,gridColor):scene.polarGrid?polarGridSvg(scene.polarGrid,gridColor):(scene.family==='bar'||scene.dendrogram?.orientation==='horizontal'?scene.labels.map(l=>`<path d="M${l.x} 0V${scene.height}" stroke="${gridColor}" stroke-width="1.5"/>`):scene.grid.map(g=>`<path d="M0 ${g.y}H${scene.width}" stroke="${gridColor}" stroke-width="1.5"/>`)).join('')):'';
+  const grid=baseLayer&&showGrid?(scene.parallel?(options.parallelAxes===false?'':parallelGridSvg(scene.parallel,gridColor,options.parallelTicks!==false)):scene.family==='bullet'?comparisonGrid(scene,gridColor):scene.polarGrid?polarGridSvg(scene.polarGrid,gridColor):(isHorizontalBarFamily(scene.family)||scene.dendrogram?.orientation==='horizontal'?scene.labels.map(l=>`<path d="M${l.x} 0V${scene.height}" stroke="${gridColor}" stroke-width="1.5"/>`):scene.grid.map(g=>`<path d="M0 ${g.y}H${scene.width}" stroke="${gridColor}" stroke-width="1.5"/>`)).join('')):'';
   if(options.layer==='grid')return `<svg viewBox="0 0 ${width} ${height}"><g transform="${offset}scale(${transform.sx} ${transform.sy})">${background}${bandBackground}${grid}</g></svg>`;
   const strokeWidth=Math.max(1,Math.min(8,Number.isFinite(options.strokeWidth)?options.strokeWidth!:2))/Math.sqrt(transform.sx*transform.sy);
   const markerSize=Math.max(2,Math.min(12,Number.isFinite(options.markerSize)?options.markerSize!:6));
@@ -361,18 +379,21 @@ export function sceneSvg(scene: NativeScene, gridColor: string, viewport?: Reado
   const paintObservations=selected?scene.observations.filter(point=>selected.has(point.id.seriesId)):scene.observations;
   const barBorder=scene.family==='histogram'||scene.family==='variwide'?` stroke="${options.surfaceColor??'#FFFFFF'}" stroke-width="${1/Math.sqrt(transform.sx*transform.sy)}" stroke-linejoin="miter"`:scene.family==='treemap'?` stroke="${gridColor}" stroke-width="1"`:'';
   const denseBars=paintSeries.reduce((n,s)=>n+(s.bars?.length??0),0)>256;
-  const overrides=pointPaint(scene),paintColor=(seriesId:string,base:string,pointId:string|undefined)=>pointId===undefined?base:overrides.get(identityKey({seriesId,pointId}))??base;
-  const areaFills=paintSeries.map(s=>s.areaPath?`<path d="${s.areaPath}" fill="${s.color}" fill-opacity="${scene.family==='pictorial'||scene.family==='vector'||scene.family==='windbarb'?1:scene.family==='sankey'||relationshipFamily(scene.family)?0.38:0.18}" stroke="none"/>`:'').join('');
   const surface=options.surfaceColor??'#FFFFFF';
+  const pointOverrides=pointPaint(scene);
+  const overrides=scene.family==='candlestick'?candlePaint(scene,pointOverrides,surface):pointOverrides;
+  const paintColor=(seriesId:string,base:string,pointId:string|undefined)=>pointId===undefined?base:overrides.get(identityKey({seriesId,pointId}))??base;
+  const areaFills=paintSeries.map(s=>s.areaPath?`<path d="${s.areaPath}" fill="${s.color}" fill-opacity="${scene.family==='pictorial'||scene.family==='vector'||scene.family==='windbarb'?1:scene.family==='sankey'||relationshipFamily(scene.family)?0.38:0.18}" stroke="none"/>`:'').join('');
   const connectorColor=parseInt(surface.slice(1,3),16)+parseInt(surface.slice(3,5),16)+parseInt(surface.slice(5,7),16)<384?'#94A3B8':'#64748B';
   const series=paintSeries.map(s=>{
     const path=s.path===undefined?'':`<path d="${s.path}" fill="${s.fill?s.color:'none'}" stroke="${scene.family==='waterfall'?connectorColor:s.fill&&scene.family==='sunburst'?(options.surfaceColor??'#FFFFFF'):s.color}" stroke-width="${scene.family==='waterfall'?1.25/Math.sqrt(transform.sx*transform.sy):s.fill?1:strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const bars=denseBars?barPaintBatches(s.id,s.color,(s.bars??[]).filter(bar=>bar.width>0&&bar.height>0),overrides,scene.family==='boxplot'||barBorder!=='',Math.max(1/transform.sx,1/transform.sy)).map(([color,bars])=>`<path d="${bars.map(bar=>`M${bar.x} ${bar.y}h${bar.width}v${bar.height}h${-bar.width}Z`).join('')}" fill="${color}"${scene.family==='boxplot'?' fill-opacity="0.18"':''}${barBorder}/>`).join(''):(s.bars??[]).map(bar=>`<rect x="${bar.x}" y="${bar.y}" width="${bar.width}" height="${bar.height}" fill="${paintColor(s.id,s.color,bar.pointId)}"${scene.family==='boxplot'?' fill-opacity="0.18"':''}${barBorder}/>`).join('');
+    const bars=usesDerivedCandles(scene.family)?derivedCandlesSvg(s.bars??[],surface,strokeWidth):denseBars?barPaintBatches(s.id,s.color,(s.bars??[]).filter(bar=>bar.width>0&&bar.height>0),overrides,scene.family==='boxplot'||barBorder!=='',Math.max(1/transform.sx,1/transform.sy)).map(([color,bars])=>`<path d="${bars.map(bar=>`M${bar.x} ${bar.y}h${bar.width}v${bar.height}h${-bar.width}Z`).join('')}" fill="${color}"${scene.family==='boxplot'?' fill-opacity="0.18"':''}${barBorder}/>`).join(''):(s.bars??[]).map(bar=>`<rect x="${bar.x}" y="${bar.y}" width="${bar.width}" height="${bar.height}" fill="${paintColor(s.id,s.color,bar.pointId)}"${scene.family==='boxplot'?' fill-opacity="0.18"':''}${barBorder}/>`).join('');
     const visibleCircles=(scene.family==='fan'||scene.family==='regression'||relationshipFamily(scene.family)?[]:s.circles??[]).filter(circle=>circle.radius>0);
     const circleOpacity=scene.family==='venn'?.45:.64;
     const circleSvg=(circle:(typeof visibleCircles)[number],color:string)=>`<circle cx="${circle.cx}" cy="${circle.cy}" r="${circle.radius}" fill="${color}" fill-opacity="${circleOpacity}" stroke="${color}" stroke-width="2"/>`;
     const circles=visibleCircles.length>256?circlePaintBatches(s.id,s.color,visibleCircles,overrides,1+Math.max(1/transform.sx,1/transform.sy)).map(([color,circles])=>circles.length===1?circleSvg(circles[0]!,color):`<path d="${circles.map(circle=>`M${circle.cx-circle.radius} ${circle.cy}A${circle.radius} ${circle.radius} 0 1 0 ${circle.cx+circle.radius} ${circle.cy}A${circle.radius} ${circle.radius} 0 1 0 ${circle.cx-circle.radius} ${circle.cy}Z`).join('')}" fill="${color}" fill-opacity="${circleOpacity}" stroke="${color}" stroke-width="2"/>`).join(''):visibleCircles.map(circle=>circleSvg(circle,paintColor(s.id,s.color,circle.pointId))).join('');
-    return (s.cells?tilemapCellsSvg(s.cells):'')+(scene.family==='boxplot'?bars+path+circles:relationshipFamily(scene.family)?path+bars:path+bars+circles);
+    const indicator=s.financialParts?financialPartsSvg(s.financialParts,s.color,strokeWidth):'';
+    return indicator+(s.cells?tilemapCellsSvg(s.cells):'')+(scene.family==='boxplot'?bars+path+circles:relationshipFamily(scene.family)?path+bars:path+bars+circles);
   }).join('');
   // Dense line markers add nodes without adding readable information. The path and all hit
   // observations remain intact; selection still paints its own full-size active marker.
@@ -383,12 +404,14 @@ export function sceneSvg(scene: NativeScene, gridColor: string, viewport?: Reado
   // NgIcon preserves its viewBox aspect ratio. Match the actual native viewport,
   // then transform plot-local geometry so axes and hit coordinates stay aligned.
   const relationshipNodes=relationshipFamily(scene.family)?paintSeries.map(s=>`<path d="${s.nodePath??''}" fill="${s.color}"/>`+(s.circles??[]).filter(c=>c.radius>0).map(c=>`<circle cx="${c.cx}" cy="${c.cy}" r="${c.radius}" fill="${paintColor(s.id,s.color,c.pointId)}"/>`).join('')).join(''):'';
-  const sourceClip=['sankey','treegraph','organization','networkgraph','packedbubble'].includes(scene.family)?scene.clip:undefined;
+  const ganttMilestones=scene.family==='gantt'?paintSeries.map(s=>s.nodePath?`<path d="${s.nodePath}" fill="${s.color}"/>`:'').join(''):'';
+  const ganttDependencies=scene.gantt?.dependencies.map(link=>ganttConnectorSvg(link,connectorColor,Math.sqrt(transform.sx*transform.sy))).join('')??'';
+  const sourceClip=isNativeFinancialIndicator(scene.family)||['pointandfigure','sankey','treegraph','organization','networkgraph','packedbubble'].includes(scene.family)?scene.clip:undefined;
   // Paint may extend by half a node's stroke plus a physical antialias pixel.
   // Keep the data window untouched and retain clipping of off-window nodes.
   const bleed=['treegraph','networkgraph','packedbubble'].includes(scene.family)?1+1/Math.min(transform.sx,transform.sy):0;
   const clip=sourceClip?{x:sourceClip.x-bleed,y:sourceClip.y-bleed,width:sourceClip.width+2*bleed,height:sourceClip.height+2*bleed}:undefined;
   const clipId=clip?'nc-plot-'+[clip.x,clip.y,clip.width,clip.height].join('_').replace(/\./g,'d'):'';
   const definition=clip?`<defs><clipPath id="${clipId}"><rect x="${clip.x}" y="${clip.y}" width="${clip.width}" height="${clip.height}"/></clipPath></defs>`:'';
-  return `<svg viewBox="0 0 ${width} ${height}">${definition}<g transform="${offset}scale(${transform.sx} ${transform.sy})"${clip?` clip-path="url(#${clipId})"`:''}>${options.layer==='series'?'':background+bandBackground+grid}${areaFills}${series}${relationshipNodes}${options.layer==='series'?'':decorations}</g>${markers}${options.layer==='series'?'':referencePaint(scene.references,transform)}</svg>`;
+  return `<svg viewBox="0 0 ${width} ${height}">${definition}<g transform="${offset}scale(${transform.sx} ${transform.sy})"${clip?` clip-path="url(#${clipId})"`:''}>${options.layer==='series'?'':background+bandBackground+grid}${areaFills}${series}${relationshipNodes}${ganttDependencies}${ganttMilestones}${options.layer==='series'?'':decorations}</g>${markers}${options.layer==='series'?'':referencePaint(scene.references,transform)}</svg>`;
 }

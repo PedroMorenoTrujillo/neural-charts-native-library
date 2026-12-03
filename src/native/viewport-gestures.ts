@@ -1,4 +1,5 @@
 import type {NativeScene} from '../library/contracts.js';
+import {isHorizontalBarFamily} from '../library/chart-capabilities.js';
 import {sceneTransform} from '../library/scene.js';
 import type {NativeViewportContext,NativeViewportRequest} from './viewport-state.js';
 
@@ -6,7 +7,7 @@ export interface ViewportGestureFrame {readonly scale:number;readonly x:number;r
 /** Physical axes only. The Core owns values, domains, clamping and category ranks. */
 export function viewportCanvas(scene:NativeScene,context:NativeViewportContext,size:Readonly<{width:number;height:number}>){
   const transform=sceneTransform(scene,size),plot=context.model.plot??{x:0,y:0,width:scene.width,height:scene.height};
-  const bar=scene.family==='bar',axisX=bar?'y':'x',axisY=bar?'x':'y';
+  const bar=isHorizontalBarFamily(scene.family)||scene.gantt?.rows.orientation==='vertical',axisX=bar?'y':'x',axisY=bar?'x':'y';
   return {x:transform.x+plot.x*transform.sx,y:transform.y+plot.y*transform.sy,width:plot.width*transform.sx,height:plot.height*transform.sy,
     horizontal:context.model.axes==='xy'||context.model.axes===axisX,vertical:context.model.axes==='xy'||context.model.axes===axisY,
     axisX,axisY,positiveX:!context.model.reversed[axisX],positiveY:bar?!context.model.reversed.x:context.model.reversed.y} as const;

@@ -1,4 +1,5 @@
 import {InjectionToken} from '@angular/core';
+import {isHorizontalBarFamily} from '../library/chart-capabilities.js';
 import {sharedValue,workletStyle,type WorkletStyleSpec} from '@ng-native/components/reanimated';
 import {withTiming,cancelAnimation,Easing} from 'react-native-reanimated';
 import type {NativeScene} from '../library/contracts.js';
@@ -36,7 +37,7 @@ export function motionParameters(scene:NativeScene,viewport:Readonly<{width:numb
   if(!pictorialInk)revealTop=0;
   const verticalReveal=['funnel','pyramid','treemap','organization'].includes(scene.family);
   const delayedLabels=['dendrogram','heatmap','venn','boxplot','errorbar','waterfall','lollipop','dumbbell','columnpyramid','columnrange','pareto','arcdiagram','treegraph'].includes(scene.family);
-  const type=needle?10:scene.family==='dendrogram'?(scene.dendrogram?.orientation==='vertical'?8:0):scene.parallel?.coordinates==='polar'?7:['fan','regression','flame','violin','parallel','contour','xrange','line','area','streamgraph','areaspline','arearange','areasplinerange','bellcurve','spline','mixed','boxplot','errorbar','waterfall','lollipop','dumbbell','columnpyramid','columnrange','pareto','arcdiagram','treegraph'].includes(scene.family)?0:(scene.family==='variwide'||scene.family==='bullet'&&scene.bulletOrientation==='vertical'||scene.family==='column'||scene.family==='histogram')?1:(scene.family==='bar'||scene.family==='bullet')?2:radial?4:bubbles?6:pictorialInk?9:verticalReveal?8:radialGrowthFamily||sectorGrowthFamily?(radialGrowth?7:5):5;
+  const type=needle?10:scene.family==='dendrogram'?(scene.dendrogram?.orientation==='vertical'?8:0):scene.parallel?.coordinates==='polar'?7:['fan','regression','flame','violin','parallel','contour','xrange','line','area','streamgraph','areaspline','arearange','areasplinerange','bellcurve','spline','mixed','boxplot','errorbar','waterfall','lollipop','dumbbell','columnpyramid','columnrange','pareto','arcdiagram','treegraph'].includes(scene.family)?0:(scene.family==='variwide'||scene.family==='bullet'&&scene.bulletOrientation==='vertical'||scene.family==='column'||scene.family==='histogram')?1:(isHorizontalBarFamily(scene.family)||scene.family==='bullet')?2:radial?4:bubbles?6:pictorialInk?9:verticalReveal?8:radialGrowthFamily||sectorGrowthFamily?(radialGrowth?7:5):5;
   let offset=0;
   if(type===1||type===2){
     const t=sceneTransform(scene,viewport),horizontal=type===2;

@@ -1,6 +1,6 @@
 # Neural Charts Native
 
-Native charts for Angular Native apps on iOS and Android. The beta includes 62 chart families with typed data and options, touch selection, tooltips, legends and accessible navigation. The shared Neural Charts Core calculates scales and geometry. Neural Charts Native renders them and handles interaction on the device.
+Native charts for Angular Native apps on iOS and Android. The beta provides typed chart data and options, touch selection, tooltips, legends and accessible navigation. The shared Neural Charts Core calculates scales and geometry. Neural Charts Native renders them and handles interaction on the device.
 
 **[Open the documentation and interactive demos](https://charts-native.neuralui.org/)**
 
@@ -55,6 +55,78 @@ Use `<neu-c-panels>` for coordinated charts and `<neu-c-drilldown>` for navigati
 [Component API](https://charts-native.neuralui.org/docs/api) · [Chart catalog](https://charts-native.neuralui.org/docs/catalog) · [Accessibility](https://charts-native.neuralui.org/docs/accessibility)
 
 The web demos render the chart with browser input. Haptic feedback is available in the installed native app.
+
+### Plot candlesticks or OHLC prices
+
+Use the same price series with `type: 'candlestick'` for candle bodies and wicks or `type: 'ohlc'` for opening and closing ticks. Points use a numeric coordinate or a UTC timestamp. A touch reveals the original prices and volume when supplied.
+
+```ts
+import type { NativeCandlestickData, NativeChartOptions } from '@neural-charts/native';
+
+const prices = {
+  type: 'candlestick',
+  axes: { x: { type: 'time' }, y: { type: 'linear' } },
+  series: [{
+    id: 'price', name: 'Session prices', data: [
+      { id: 'mon', x: Date.UTC(2026, 10, 30), open: 100, high: 108, low: 98, close: 105, volume: 4200 },
+      { id: 'tue', x: Date.UTC(2026, 11, 1), open: 105, high: 106, low: 99, close: 102, volume: 3900 },
+    ],
+  }],
+} as const satisfies NativeCandlestickData;
+
+const priceOptions = {
+  title: 'Session prices', viewport: { axes: 'x' },
+} as const satisfies NativeChartOptions<'candlestick'>;
+```
+
+Bind `prices` and `priceOptions` to `<neu-c-chart>`. Core calculates the price geometry and Native provides the selection and zoom controls.
+
+### Calculate financial indicators
+
+Financial indicators use the same source price series as candlesticks. Use `NativeFinancialIndicatorData<'macd'>` to define a MACD chart. Its `parameters` can set the short, long and signal periods. The shared Core calculates the indicator values, including warm-up periods, and Native paints the lines or bars.
+
+```ts
+import type { NativeFinancialIndicatorData } from '@neural-charts/native';
+
+const macd = {
+  ...prices,
+  type: 'macd',
+  parameters: { shortPeriod: 8, longPeriod: 20, signalPeriod: 4 },
+} satisfies NativeFinancialIndicatorData<'macd'>;
+```
+
+Supply enough OHLC samples for the longest period. Indicators that use traded volume, including VWAP, also need `volume`. Tooltips show the calculated reading and the source prices.
+
+Use `NativeFinancialPriceData<'flags'>` to mark events. A source point can specify a short `title` and longer `text`. The available badges stay within the plot and crowded events remain selectable as dots. Heikin Ashi, hollow candlesticks, HLC, Renko and Point & Figure share the same source price shape.
+
+Use `type: 'vbp'` and `parameters: { period: 12 }` for twelve Volume by Price bins. The numeric volume axis uses `viewport: { axes: 'y' }` even though the bars run horizontally.
+
+### Display a Gantt schedule
+
+Bind a `NativeGanttData` object to the chart and use `NativeChartOptions<'gantt'>` for the layout.
+
+```ts
+import type { NativeChartOptions, NativeGanttData } from '@neural-charts/native';
+
+const schedule = {
+  type: 'gantt',
+  axes: { x: { type: 'time' } },
+  tasks: [
+    { id: 'draft', label: 'Draft', start: Date.UTC(2026, 11, 1),
+      end: Date.UTC(2026, 11, 4), completed: 0.5 },
+    { id: 'review', label: 'Review', milestone: true, start: Date.UTC(2026, 11, 5),
+      dependencies: ['draft'] },
+  ],
+} satisfies NativeGanttData;
+
+const scheduleOptions = {
+  title: 'Release schedule',
+  layout: { rowHeight: 28 },
+  viewport: { axes: 'x' },
+} satisfies NativeChartOptions<'gantt'>;
+```
+
+Tasks support milestones, progress, summary rows and dependencies. Use `layout.firstRow` to page through a schedule in a fixed-height chart. An app can change a schedule by updating its data. The schedule uses a horizontal time or numeric axis by default. Set `layout.orientation: 'vertical'` to display task columns with time down the screen.
 
 ### Select a historical range
 
