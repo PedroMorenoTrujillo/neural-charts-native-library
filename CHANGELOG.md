@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.19 - 2026-12-03
+
+- Cover all chart types documented by Neural Charts Web 1.3.0 with the shared Core 0.1.7.
+- Add Gantt schedules in horizontal and vertical layouts, milestone and dependency rendering, and grouping by resource.
+- Add financial indicators, derived price charts, financial flags and volume by price.
+
 ## 0.1.0-beta.18 - 2026-12-03
 
 - Align with Angular Native 0.33.0 and accept patch releases in the 0.33.x series.
