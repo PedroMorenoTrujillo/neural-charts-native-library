@@ -1,5 +1,7 @@
 # Neural Charts Native
 
+[English](#get-started) · [Español](#español)
+
 Native charts for Angular Native apps on iOS and Android. The beta provides typed chart data and options, touch selection, tooltips, legends and accessible navigation. The shared Neural Charts Core calculates scales and geometry. Neural Charts Native renders them and handles interaction on the device.
 
 **[Open the documentation and interactive demos](https://charts-native.neuralui.org/)**
@@ -159,6 +161,17 @@ The overview represents the first visible series by default. Set `seriesId` to c
 
 Use Vitest and `@ng-native/testing` to check selection, legend visibility and invalid data in your app. The [testing guide](https://charts-native.neuralui.org/docs/testing) includes the setup and a complete spec to copy.
 
-## Develop the library
+## Español
 
+Neural Charts Native renderiza gráficas interactivas para aplicaciones Angular Native en iOS y Android. Usa Angular 22.2 o posterior dentro de 22.x, Angular Native 0.33.x, Expo SDK 58 compatible, React Native 0.88.x y `react-native-svg@15.15.4`. Mantén los paquetes `@ng-native/*` en la misma línea y configura Metro y `GestureRoot` con la [guía de instalación](https://charts-native.neuralui.org/docs/installation).
+
+```sh
+npm install @neural-charts/native@beta
+```
+
+Importa `NativeDataChart` en la pantalla, añádelo a `imports` y pasa datos y opciones tipados a `<neu-c-chart>`. El [ejemplo anterior](#get-started) muestra cómo recibir los datos de una serie desde el componente padre. Sigue la [guía de la primera gráfica](https://charts-native.neuralui.org/charts/line/basic) para preparar los datos y probar el resultado.
+
+Consulta el [catálogo de gráficas](https://charts-native.neuralui.org/docs/catalog), la [API](https://charts-native.neuralui.org/docs/api) y las guías de [accesibilidad](https://charts-native.neuralui.org/docs/accessibility) y [pruebas](https://charts-native.neuralui.org/docs/testing).
+
+## Develop the library
 Run `npm ci` followed by `npm run verify` to compile the library, run the package tests and validate the distribution. The package checks build a fresh distribution. CI also packs the beta, installs it with Neural Native in a clean consumer using npm's peer resolution, and checks the chart screen with Angular's strict template compiler. The library is released under the [MIT License](LICENSE). Third-party terms are recorded in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

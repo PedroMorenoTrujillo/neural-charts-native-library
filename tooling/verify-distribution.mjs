@@ -7,6 +7,9 @@ const root = process.cwd();
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'dist/package.json'), 'utf8'));
 assert.equal(manifest.private, true);
 assert.equal(manifest.license, 'MIT');
+const readme = fs.readFileSync(path.join(root, 'dist/README.md'), 'utf8');
+assert.equal(readme, fs.readFileSync(path.join(root, 'README.md'), 'utf8'));
+assert.match(readme, /^## Español$/m);
 assert.equal(fs.readFileSync(path.join(root, 'dist/LICENSE'), 'utf8'), fs.readFileSync(path.join(root, 'LICENSE'), 'utf8'));
 assert.equal(manifest.repository.url,'git+https://github.com/PedroMorenoTrujillo/neural-charts-native-library.git');
 for (const [key, conditions] of Object.entries(manifest.exports)) for (const file of Object.values(conditions)) {
