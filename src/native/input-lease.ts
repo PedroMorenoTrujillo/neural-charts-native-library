@@ -25,9 +25,18 @@ export interface PointEvent{readonly x:number;readonly y:number;readonly numberO
 export interface PointCallbacks{
   start(event:PointEvent):void;move(event:PointEvent):void;end(event:PointEvent,success:boolean):void;
   finalize(event:unknown,success:boolean):void;tap(event:PointEvent,success:boolean):void;
+  holdStart?(event:PointEvent):void;holdEnd?(event:PointEvent,success:boolean):void;
 }
 export function pointLease(handlers:PointCallbacks){
   const target:{current:PointCallbacks|null}={current:handlers};
-  const callbacks:PointCallbacks={start:e=>target.current?.start(e),move:e=>target.current?.move(e),end:(e,s)=>target.current?.end(e,s),finalize:(e,s)=>target.current?.finalize(e,s),tap:(e,s)=>target.current?.tap(e,s)};
+  const callbacks={
+    start:(e:PointEvent)=>target.current?.start(e),
+    move:(e:PointEvent)=>target.current?.move(e),
+    end:(e:PointEvent,s:boolean)=>target.current?.end(e,s),
+    finalize:(e:unknown,s:boolean)=>target.current?.finalize(e,s),
+    tap:(e:PointEvent,s:boolean)=>target.current?.tap(e,s),
+    holdStart:(e:PointEvent)=>target.current?.holdStart?.(e),
+    holdEnd:(e:PointEvent,s:boolean)=>target.current?.holdEnd?.(e,s),
+  };
   return {callbacks,revoke:()=>{target.current=null;}};
 }

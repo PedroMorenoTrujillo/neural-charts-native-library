@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.22 - 2026-12-09
+
+- Keep the tooltip visible when touching and holding a chart point, and commit the selection on release.
+
 ## 0.1.0-beta.20 - 2026-12-03
 
 - Count financial indicator paths and bars as visible marks so a chart with data does not show an empty-state message.

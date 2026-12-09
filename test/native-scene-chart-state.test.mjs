@@ -405,6 +405,39 @@ test('native gesture callbacks scrub, commit and cancel without leaks between se
   assert.equal(chart.state().active.id.pointId,second.id.pointId);
 });
 
+test('a native long press previews and commits a point even when the tooltip covers it', t=>{
+  const h=harness(t,trace,{inputs:{locale:'en'}});
+  h.measure(frame.width,frame.height);
+  const {chart}=h;
+  const point=chart.ownedScene().observations[1];
+  const event={x:chart.mapX(point.x),y:chart.mapY(point.y),numberOfPointers:1};
+  const members=chart.gesture().members;
+  const hold=members.find(member=>member.type==='hold');
+  const pan=members.find(member=>member.type==='pan');
+  assert.equal(hold?.enabledValue,true);
+  assert.equal(hold.numberOfPointersValue,1);
+  hold.handlers.onStart(event);
+  // The competing pan never activated and cannot cancel the held selection.
+  pan.handlers.onFinalize(event,false);
+  h.flush();
+  assert.deepEqual(chart.state().active?.id,point.id);
+  assert.equal(chart.state().selected,null);
+  assert.equal(chart.state().scrubbing,true);
+  hold.handlers.onEnd(event,true);
+  h.flush();
+  assert.deepEqual(chart.state().selected,point.id);
+  const tooltip=chart.tooltipPosition();
+  assert.equal(tooltip.docked,false);
+  hold.handlers.onStart({...event,x:tooltip.x+1,y:tooltip.y+1});
+  h.flush();
+  assert(chart.state().active);
+  assert.equal(chart.state().scrubbing,true);
+  hold.handlers.onEnd(event,false);
+  h.flush();
+  assert.deepEqual(chart.state().active?.id,point.id);
+  assert.equal(chart.state().scrubbing,false);
+});
+
 test('tap inside the visible tooltip dismisses it before hitting the underlying plot', t=>{
   const h=harness(t,trace,{inputs:{locale:'en'}});
   h.measure(frame.width,frame.height);

@@ -12,7 +12,7 @@ const noPlatformMotion = 'const unavailable=()=>{throw Error("Native animation u
 const gestureModule = `
   function builder(type) {
     const state = {type, handlers:{}};
-    for (const name of ['enabled','minDistance','maxDistance','maxPointers','runOnJS','shouldActivateOnStart','disallowInterruption']) {
+    for (const name of ['enabled','minDistance','maxDistance','maxPointers','minDuration','numberOfPointers','runOnJS','shouldActivateOnStart','disallowInterruption']) {
       state[name] = value => {state[name+'Value']=value;return state;};
     }
     for (const event of ['onStart','onUpdate','onEnd','onFinalize']) {
@@ -21,7 +21,7 @@ const gestureModule = `
     return state;
   }
   export const Gesture = {
-    Pan:()=>builder('pan'), Tap:()=>builder('tap'), Native:()=>builder('native'),
+    Pan:()=>builder('pan'), Tap:()=>builder('tap'), LongPress:()=>builder('hold'), Native:()=>builder('native'),
     Race:(...members)=>({type:'race',members}),
     Simultaneous:(...members)=>({type:'simultaneous',members}),
   };
