@@ -642,26 +642,38 @@ export class NativeChart {
   private width = 0;
   private height = 0;
   private pendingEntranceResize=false;
-  private tooltipPanConsumed=false;
+  private pointPanActive=false;
   private pointInput:ReturnType<typeof pointLease>|undefined;
   // Keep JS callbacks outside the gesture builder: the Worklets Babel plugin auto-transforms
   // inline onStart/onEnd arrows and loses their lexical component `this` on Hermes.
-  private readonly onPanStart = (e: {x: number; y: number;numberOfPointers?:number}): void => {if(!this.viewportInteracting()&&(e.numberOfPointers??1)<2)this.begin(e.x,e.y);};
+  private readonly onPanStart = (e: {x: number; y: number;numberOfPointers?:number}): void => {
+    if(this.viewportInteracting()||(e.numberOfPointers??1)>1)return;
+    if(this.dismissFloatingTooltipAt(e.x,e.y))return;
+    this.pointPanActive=true;
+    this.begin(e.x,e.y);
+  };
   private readonly onPanUpdate = (e: {x: number; y: number;numberOfPointers?:number}): void => {if(!this.acceptsInput())return;if(this.viewportInteracting()||(e.numberOfPointers??1)>1){this.session?.end(false);return;}this.move(e.x,e.y);};
   private readonly onPanEnd = (e: {x: number; y: number;numberOfPointers?:number}, success: boolean): void => {
+    if(!this.pointPanActive)return;
+    this.pointPanActive=false;
     if(!this.acceptsInput())return;
     if(this.viewportInteracting()||(e.numberOfPointers??1)>1){this.session?.end(false);return;}
-    if(this.tooltipPanConsumed){this.tooltipPanConsumed=false;this.session?.end(false);return;}
     if (success) { this.move(e.x, e.y); this.session?.end(true); }
     else this.session?.end(false);
   };
   private readonly onPanFinalize = (_event: unknown, success: boolean): void => {
-    if(!this.acceptsInput())return;
-    this.tooltipPanConsumed=false;
-    if (!success) this.session?.end(false);
+    if(!this.pointPanActive)return;
+    this.pointPanActive=false;
+    if(!success&&this.acceptsInput())this.session?.end(false);
   };
   private readonly onTapEnd = (e: {x: number; y: number}, success: boolean): void => {
     if (success&&!this.viewportInteracting()) this.tap(e.x,e.y);
+  };
+  private readonly onHoldStart = (e: {x:number;y:number;numberOfPointers?:number}):void => {
+    if(!this.viewportInteracting()&&(e.numberOfPointers??1)===1)this.begin(e.x,e.y);
+  };
+  private readonly onHoldEnd = (e: {numberOfPointers?:number},success:boolean):void => {
+    if(this.acceptsInput())this.session?.end(success&&!this.viewportInteracting()&&(e.numberOfPointers??1)<2);
   };
   protected readonly scrollGesture=computed(()=>Gesture.Native().enabled(!!this.viewportContext()&&this.scrolling()).shouldActivateOnStart(false).disallowInterruption(false));
   private readonly viewportGesture=computed(()=>{
@@ -669,12 +681,17 @@ export class NativeChart {
     return driver.gesture(this.viewportGestureConfig(context,size),{begin:()=>this.beginViewport(context),end:(frame,success,source)=>this.endViewport(context,frame,success,source)},this.scrollGesture());
   });
   protected readonly gesture = computed(()=>{this.renderActive();this.pointInput?.revoke();
-    const lease=pointLease({start:this.onPanStart,move:this.onPanUpdate,end:this.onPanEnd,finalize:this.onPanFinalize,tap:this.onTapEnd});this.pointInput=lease;
+    this.pointPanActive=false;
+    const lease=pointLease({start:this.onPanStart,move:this.onPanUpdate,end:this.onPanEnd,finalize:this.onPanFinalize,tap:this.onTapEnd,holdStart:this.onHoldStart,holdEnd:this.onHoldEnd});this.pointInput=lease;
+    const canSelect=this.renderActive()&&!this.pinned()&&this.ownedScene().observations.length>0;
+    const canExplore=canSelect&&this.interactionMode()==='explore';
     const pointGesture=Gesture.Race(
-    Gesture.Pan().enabled(this.renderActive()&&!this.pinned() && !this.scrolling() && this.interactionMode()==='explore' && this.ownedScene().observations.length>0).minDistance(8).maxPointers(1).runOnJS(true)
+    Gesture.Pan().enabled(canExplore&&!this.scrolling()).minDistance(8).maxPointers(1).runOnJS(true)
       .onStart(lease.callbacks.start).onUpdate(lease.callbacks.move)
       .onEnd(lease.callbacks.end).onFinalize(lease.callbacks.finalize),
-    Gesture.Tap().enabled(this.renderActive()&&!this.pinned() && this.ownedScene().observations.length>0).maxDistance(8).runOnJS(true).onEnd(lease.callbacks.tap),
+    Gesture.Tap().enabled(canSelect).maxDistance(8).runOnJS(true).onEnd(lease.callbacks.tap),
+    Gesture.LongPress().enabled(canExplore).minDuration(500).maxDistance(8).numberOfPointers(1).runOnJS(true)
+      .onStart(lease.callbacks.holdStart).onEnd(lease.callbacks.holdEnd),
   );const viewportGesture=this.viewportGesture();return viewportGesture?Gesture.Simultaneous(pointGesture,viewportGesture):pointGesture;});
   constructor() {
     effect(()=>{
@@ -833,7 +850,6 @@ export class NativeChart {
   }
   private begin(x: number, y: number): void {
     if(!this.acceptsInput())return;
-    this.tooltipPanConsumed=this.dismissFloatingTooltipAt(x,y);if(this.tooltipPanConsumed)return;
     this.pendingEntranceResize=false;
     this.motion.finish();
     if (this.width > 0 && this.height > 0 && !this.accessibility.screenReader()){
@@ -851,7 +867,6 @@ export class NativeChart {
   }
   private move(x: number, y: number): void {
     if(!this.acceptsInput())return;
-    if(this.tooltipPanConsumed)return;
     if (this.width > 0 && this.height > 0){
       const t=this.transform();this.session?.move((x-t.x)/t.sx,(y-t.y)/t.sy);
     }
