@@ -65,11 +65,14 @@ import { CHART_INPUT_BRIDGE } from './input-bridge.ts';
     @if(missingSourceCount()){<text class="description" testID="chart-missing-source" [style.color]="muted()">{{missingSourceLabel()}}</text>}
     @if(proportionalWidthWarning()){<text class="description" testID="chart-empty-proportional" [style.color]="muted()">{{locale()==='en'?'No positive source widths: proportional areas cannot be drawn. Original values remain available.':'No hay anchos originales positivos: no se pueden dibujar áreas proporcionales. Se conservan los valores originales.'}}</text>}
     @if (showLegend() && scene().family!=='gauge' && effectiveLegendPosition() === 'top') {<nc-native-legend [items]="legendItems()" [interactive]="legendInteractive()&&!!ownedScene().legend" [locale]="locale()" [ink]="ink()" [muted]="muted()" (toggle)="toggleLegend($event)"/>}
+    @if(showYAxis()&&additionalAxisReadings().length){<view class="axis-titles" testID="chart-additional-axes">
+      @for(axis of additionalAxisReadings();track axis.id){<text class="axis-title" [style.color]="muted()">{{axis.title}} · {{axis.labels}}</text>}
+    </view>}
     <view class="chart-body" testID="chart-layout-body" (layout)="measureBody($event)">
     @if(showLegend()&&scene().family!=='gauge'&&effectiveLegendPosition()==='left'){<nc-native-legend class="side-legend" testID="chart-side-legend" [items]="legendItems()" [vertical]="true" [maximumHeight]="boundedHeight()+40" [interactive]="legendInteractive()&&!!ownedScene().legend" [locale]="locale()" [ink]="ink()" [muted]="muted()" (toggle)="toggleLegend($event)"/>}
     <view class="chart-body-main">
     @if(hasAxes()&&showYAxis()&&yAxisTitle()||secondaryAxisVisible()&&secondaryYAxisTitle()){<view class="axis-titles">@if (hasAxes() && showYAxis() && yAxisTitle()) {<text class="axis-title" [style.flex]="1" testID="chart-y-axis-title" [style.color]="yTitleAppearance().color" [style.textAlign]="yTitleAppearance().textAlign" [style.fontSize]="yTitleAppearance().fontSize" [style.fontWeight]="yTitleAppearance().fontWeight" [style.lineHeight.px]="yTitleAppearance().lineHeight">{{ yAxisTitle() }}</text>}@if(secondaryAxisVisible()&&secondaryYAxisTitle()){<text class="axis-title" testID="chart-secondary-y-axis-title" [style.flex]="1" [style.color]="secondaryTitleAppearance().color" [style.textAlign]="secondaryTitleAppearance().textAlign" [style.fontSize]="secondaryTitleAppearance().fontSize" [style.fontWeight]="secondaryTitleAppearance().fontWeight" [style.lineHeight.px]="secondaryTitleAppearance().lineHeight">{{secondaryYAxisTitle()}}</text>}</view>}
-    <view class="chart-frame" [style.height]="boundedHeight()+(cartesian()&&showXAxis()?40:0)">
+    <view class="chart-frame" [style.height]="boundedHeight()+(cartesian()&&showXAxis()?(xLabelTransform()?84:40):0)">
       @if (cartesian() && displayedYAxis()) {
       <view class="y-axis" testID="chart-y-axis" [style.width]="primaryAxisWidth()" [class.bar-y-axis]="horizontalBars()||scene().family==='heatmap'" [class.temporal-y-axis]="temporalYAxis()" [accessible]="false">
         @if (categoryYAxis()) {
@@ -131,7 +134,7 @@ import { CHART_INPUT_BRIDGE } from './input-bridge.ts';
           @if(activeTilemapCircle();as outline){<ng-icon class="geometry" testID="chart-active-tile" [svg]="outline" pointerEvents="none"/>}
           @if(activeSectorDrawing();as outline){<ng-icon class="geometry" testID="chart-active-sector" [svg]="outline" pointerEvents="none"/>}
           @if(activeItemDrawing();as outline){<ng-icon class="geometry" testID="chart-active-item" [svg]="outline" pointerEvents="none"/>}
-          @if((cartesian()&&scene().family!=='pictorial'&&scene().family!=='heatmap')||scene().family==='dendrogram'||scene().family==='parallel'||scene().family==='radar'||scene().family==='polar'||point.relationship?.type==='link'){@for(active of activeMarkerPoints();track active.id.seriesId){<view class="active-marker" testID="chart-active-marker" [style.left]="mapX(active.x)" [style.backgroundColor]="(scene().family==='line'||scene().family==='area'||scene().family==='areaspline'||scene().family==='spline'||scene().family==='mixed')?'transparent':dark()?'#17263A':'#FFFFFF'"
+          @if((cartesian()&&scene().family!=='pictorial'&&scene().family!=='heatmap')||scene().family==='dendrogram'||scene().family==='parallel'||scene().family==='radar'||scene().family==='polar'||point.stellar?.type==='bubble'||point.relationship?.type==='link'){@for(active of activeMarkerPoints();track active.id.seriesId){<view class="active-marker" testID="chart-active-marker" [style.left]="mapX(active.x)" [style.backgroundColor]="(scene().family==='line'||scene().family==='area'||scene().family==='areaspline'||scene().family==='spline'||scene().family==='mixed')?'transparent':dark()?'#17263A':'#FFFFFF'"
             [style.top]="mapY(active.y)" [style.borderWidth]="(scene().family==='line'||scene().family==='area'||scene().family==='areaspline'||scene().family==='spline'||scene().family==='mixed')?0:3" [style.borderColor]="active.color" pointerEvents="none">@if((scene().family==='line'||scene().family==='area'||scene().family==='areaspline'||scene().family==='spline'||scene().family==='mixed')){<ng-icon class="geometry" [svg]="activeMarkerSymbols().get(active.id.seriesId)!"/>}</view>}}
           @if(tooltipMode()==='floating' && !dockTooltip() && !pinned()){
             <ng-template #floatingContent><nc-native-tooltip [family]="scene().family" [point]="point" [shared]="state().shared" [detailRows]="tooltipDetails()" [compactHeight]="tooltipHeight()" [unit]="scene().unit" [secondaryUnit]="scene().secondaryUnit??''" [xTitle]="xAxisTitle()" [locale]="locale()" [dark]="dark()" /></ng-template>
@@ -141,7 +144,7 @@ import { CHART_INPUT_BRIDGE } from './input-bridge.ts';
         }
         <ng-template #dataLabels>
         @if(emptyState();as empty){<view class="plot-empty" testID="chart-empty-state" pointerEvents="none"><text class="empty-title" [ncLabelHalo]="ink()" [style.color]="ink()">{{empty.title}}</text><text class="empty-description" [ncLabelHalo]="muted()" [style.color]="muted()">{{empty.description}}</text></view>}
-        @for(label of valueLabels();track label.id){<text class="value-label" testID="chart-value-label" [style.left]="label.x" [style.top]="label.y" [style.width]="label.width" [style.height]="label.height" [style.color]="label.ink??ink()" [ncLabelHalo]="label.ink??ink()" [numberOfLines]="1" [accessible]="false" pointerEvents="none">{{label.text}}</text>}
+        @for(label of valueLabels();track label.id){<text class="value-label" testID="chart-value-label" [style.transform]="dataLabelTransform()" [style.left]="label.x" [style.top]="label.y" [style.width]="label.width" [style.height]="label.height" [style.color]="label.ink??ink()" [ncLabelHalo]="label.ink??ink()" [numberOfLines]="1" [accessible]="false" pointerEvents="none">{{label.text}}</text>}
         @for(label of tileLabels();track $index){<view class="tile-label-box" [style.left]="label.left" [style.top]="label.top" [style.width]="label.width" [style.height]="label.height" [accessible]="false" pointerEvents="none"><text class="tile-label" [ncLabelHalo]="label.color" [numberOfLines]="1" [style.color]="label.color" [accessible]="false">{{label.text}}</text></view>}
         @for(annotation of plainAnnotations();track $index){
           <text class="annotation" [class.annotation-value]="annotation.role==='value'" [style.color]="ink()"
@@ -149,6 +152,12 @@ import { CHART_INPUT_BRIDGE } from './input-bridge.ts';
         }
         @for(label of dendrogramAxisLabels();track label.id){<text class="polar-axis-label" [style.height]="label.height" [style.fontSize]="10" [style.color]="muted()" [style.left]="label.left" [style.top]="label.top" [style.width]="label.width" [numberOfLines]="1" [accessible]="false" pointerEvents="none">{{label.text}}</text>}
         @for(label of parallelAxisLabels();track label.id){<text class="polar-axis-label" [style.height]="label.height" [style.fontSize]="label.type==='tick'?10:11" [style.color]="ink()" [style.left]="label.left" [style.top]="label.top" [style.width]="label.width" [style.fontWeight]="label.type==='name'?600:400" [numberOfLines]="1" [accessible]="false" pointerEvents="none">{{label.text}}</text>}
+        @if(stellarCenter();as center){
+          <view class="polar-axis-label" testID="chart-stellar-center" [style.left]="center.left" [style.top]="center.top" [style.width]="center.width" pointerEvents="none">
+            @if(center.label){<text [numberOfLines]="1" [style.textAlign]="'center'" [style.fontWeight]="600" [style.fontSize]="12" [style.color]="ink()">{{center.label}}</text>}
+            @if(center.detail){<text [numberOfLines]="1" [style.textAlign]="'center'" [style.fontSize]="10" [style.color]="muted()">{{center.detail}}</text>}
+          </view>
+        }
         @for(label of polarLabels();track label.id){<text class="polar-axis-label" [style.color]="ink()" [style.left]="label.left" [style.top]="label.top" [style.width]="label.width" [numberOfLines]="1" [accessible]="false" pointerEvents="none">{{label.text}}</text>}
         @for(label of radialLabels();track label.id){
           <text class="radial-label" [numberOfLines]="dataLabelLayout()==='auto'?undefined:1" [style.width]="label.width" [style.marginLeft]="label.width===undefined?undefined:-label.width/2" [ncLabelHalo]="label.ink" [style.color]="label.ink" [style.left]="mapX(label.x)" [style.top]="mapY(label.y)" [accessible]="false" pointerEvents="none">{{label.text}}</text>
@@ -162,15 +171,15 @@ import { CHART_INPUT_BRIDGE } from './input-bridge.ts';
           @else if(viewportDriver()?.styles?.browser;as viewportStyles){<view class="motion-layer" testID="chart-viewport-preview" [animatedStyle]="viewportStyles.preview" pointerEvents="none"><ng-icon class="geometry grid-geometry" [svg]="snapshot.grid"/><ng-icon class="geometry grid-geometry" [svg]="snapshot.series"/><ng-icon class="geometry grid-geometry" [svg]="snapshot.references"/></view>}
         }
       </view>
-      @if (cartesian() && showXAxis()) {<view class="x-axis" testID="chart-x-axis" [accessible]="false">
+      @if (cartesian() && showXAxis()) {<view class="x-axis" testID="chart-x-axis" [style.height.px]="xLabelTransform()?72:28" [accessible]="false">
         @if(scene().family==='variwide'){@for(tick of weightedLabels();track tick.id){<text class="x-tick" testID="chart-weighted-x-label" [accessibilityLabel]="tick.label" [numberOfLines]="1" [style.color]="muted()" [style.width]="tick.width" [style.left]="tick.left">{{tick.label}}</text>}}@else{
         @for (tick of displayedXLabels(); track tick.x) {
-          <text class="x-tick" [numberOfLines]="1" [style.color]="muted()" [style.width]="xTickWidthFor(tick.label)" [style.left]="xTickLeft(tick.x,xTickWidthFor(tick.label))">{{ tick.label }}</text>
+          <text class="x-tick" [style.top.px]="xLabelTransform()?24:0" [style.transform]="xLabelTransform()" [numberOfLines]="1" [style.color]="muted()" [style.width]="xTickWidthFor(tick.label)" [style.left]="xTickLeft(tick.x,xTickWidthFor(tick.label))">{{ tick.label }}</text>
         }}
       </view>}
       </view>
       </scroll-view>
-      @if(secondaryAxisVisible()&&secondaryYTicks();as ticks){<view class="secondary-y-axis" testID="chart-secondary-y-axis" [style.width]="valueAxisWidth()" [accessible]="false">@for(tick of ticks;track tick.y){<text class="secondary-y-tick" [numberOfLines]="axisLabelLayout()==='truncate'?1:undefined" [style.width]="axisLabelLayout()==='truncate'?valueAxisWidth()-12:undefined" [style.color]="muted()" [style.top]="mapY(tick.y)">{{tick.label}}</text>}</view>}
+      @if(scene().cartesianOrientation==='horizontal'&&secondaryYTicks();as ticks){<view class="x-axis" testID="chart-secondary-x-axis">@for(tick of ticks;track tick.y){<text class="x-tick" [style.color]="muted()" [style.width]="xTickWidthFor(tick.label)" [style.left]="xTickLeft(tick.y,xTickWidthFor(tick.label))">{{tick.label}}</text>}</view>}@else if(secondaryAxisVisible()&&secondaryYTicks();as ticks){<view class="secondary-y-axis" testID="chart-secondary-y-axis" [style.width]="valueAxisWidth()" [accessible]="false">@for(tick of ticks;track tick.y){<text class="secondary-y-tick" [numberOfLines]="axisLabelLayout()==='truncate'?1:undefined" [style.width]="axisLabelLayout()==='truncate'?valueAxisWidth()-12:undefined" [style.color]="muted()" [style.top]="mapY(tick.y)">{{tick.label}}</text>}</view>}
       @if(pinnedOverlay()){@if(state().active;as point){
         <view class="floating-tooltip" testID="chart-tooltip-details" [style.left]="(cartesian()&&showYAxis()?primaryAxisWidth():0)+8" [style.top]="8" [style.width]="pinnedWidth()">
           <nc-native-tooltip [family]="scene().family" [point]="point" [shared]="state().shared" [detailRows]="tooltipDetails()" [pinned]="true" [allowScroll]="true" [maximumHeight]="pinnedBodyHeight()" [unit]="scene().unit" [secondaryUnit]="scene().secondaryUnit??''" [xTitle]="xAxisTitle()" [locale]="locale()" [dark]="dark()" (dismiss)="clear()" />
@@ -178,6 +187,7 @@ import { CHART_INPUT_BRIDGE } from './input-bridge.ts';
       }}
     </view>
     @if(scrolling()){<text class="touch-hint" [style.color]="muted()">{{locale()==='en'?'Swipe horizontally to see more data. Tap a point for its value.':'Desliza horizontalmente para ver más datos. Toca un punto para ver su valor.'}}</text>}
+    @if(showColorAxis()&&ownedScene().stellar?.colorAxis;as axis){<nc-tilemap-color-axis [axis]="axis" [locale]="locale()" [ink]="ink()" [unit]="''" [missingCount]="stellarMissingColors()"/>}
     @if(ownedScene().heatmap??ownedScene().tilemap;as tilemap){@if(showColorAxis()){<nc-tilemap-color-axis [axis]="tilemap.colorAxis" [locale]="locale()" [ink]="ink()" [unit]="scene().unit" [missingCount]="tilemap.layout.missingCount"/>}}
     @if (hasAxes() && showXAxis() && xAxisTitle()) {<text class="axis-title x-title" testID="chart-x-axis-title" [style.color]="xTitleAppearance().color" [style.textAlign]="xTitleAppearance().textAlign" [style.fontSize]="xTitleAppearance().fontSize" [style.fontWeight]="xTitleAppearance().fontWeight" [style.lineHeight.px]="xTitleAppearance().lineHeight">{{ xAxisTitle() }}</text>}
     </view>
@@ -330,6 +340,20 @@ export class NativeChart {
   readonly showCrosshair=input(false);
   readonly showMarkers=input(true);
   readonly showDataLabels=input(true);
+  readonly additionalAxes=input<readonly import('./composition-options.js').NativeAdditionalValueAxisOptions[]|undefined>();
+  protected readonly additionalAxisReadings=computed(()=>{
+    const custom=new Map(this.additionalAxes()?.map(axis=>[axis.id,axis]));
+    return (this.ownedScene().additionalYAxes??[]).flatMap(axis=>{
+      const option=custom.get(axis.id);
+      if(option?.visible===false)return [];
+      return [{id:axis.id,title:option?.title??axis.title??axis.id,labels:axis.grid.map(tick=>tick.label).join(' · ')}];
+    });
+  });
+  readonly xAxisLabelRotation=input(0);
+  readonly dataLabelRotation=input(0);
+  protected readonly xLabelTransform=computed(()=>this.labelRotation(this.xAxisLabelRotation()));
+  protected readonly dataLabelTransform=computed(()=>this.labelRotation(this.dataLabelRotation()));
+  private labelRotation(angle:number):string|undefined{return Number.isFinite(angle)&&angle!==0?'rotate('+Math.max(-90,Math.min(90,angle))+'deg)':undefined;}
   readonly dataLabelLayout=input<NativeLabelLayout>('auto');
   readonly axisLabelLayout=input<NativeLabelLayout>('auto');
   readonly showStackLabels=input(false);
@@ -398,7 +422,7 @@ export class NativeChart {
   private readonly markerAppearance=computed(()=>resolveMarkerStyle(this.markerStyle()),{equal:sameMarkerStyle});
   protected readonly activeMarkerSymbols=computed(()=>{
     const style=this.markerAppearance();
-    return new Map(this.activeMarkerPoints().map(point=>{const override=pointOverrideColor(this.paintScene(),point.id),color=override??point.color,fill=override??style.fillColor??(this.dark()?'#17263A':'#FFFFFF');return [point.id.seriesId,`<svg viewBox="0 0 14 14">${markerSvg(7,7,11,color,{...style,fillColor:fill,borderColor:style.borderColor??color,borderWidth:3})}</svg>`];}));
+    return new Map(this.activeMarkerPoints().map(point=>{const override=pointOverrideColor(this.paintScene(),point.id),color=override??point.color,fill=override??style.fillColor??(this.dark()?'#17263A':'#FFFFFF');return [point.id.seriesId,`<svg viewBox="0 0 14 14">${markerSvg(7,7,11,color,{...style,shape:this.paintScene().series.find(s=>s.id===point.id.seriesId)?.marker??style.shape,fillColor:fill,borderColor:style.borderColor??color,borderWidth:3})}</svg>`];}));
   });
   protected readonly referenceDrawing=computed(()=>this.renderActive()?sceneSvg(this.paintScene(),this.dark()?'#35465E':'#DFE5ED',this.viewport(),false,{layer:'references',surfaceColor:this.dark()?'#101C2C':'#FFFFFF'}):'');
   protected readonly referenceLabels=computed(()=>nativeReferenceLabels(this.ownedScene(),this.viewport()??{width:this.scene().width,height:this.boundedHeight()},this.accessibility.fontScale(),{x:this.scrollX(),width:this.tooltipViewport().width},this.dark()?'#E7EEF9':'#17212B',this.dark()?'#101C2C':'#FFFFFF'));
@@ -406,6 +430,14 @@ export class NativeChart {
   protected readonly hasAxes=computed(()=>this.cartesian()||!!this.ownedScene().polarGrid);
   protected readonly dendrogramAxisLabels=computed(()=>this.showDendrogramAxis()?dendrogramLabels(this.ownedScene(),this.viewport()??{width:this.scene().width,height:this.boundedHeight()},this.accessibility.fontScale()):[]);
   protected readonly parallelAxisLabels=computed(()=>parallelLabels(this.ownedScene(),this.viewport()??{width:this.scene().width,height:this.boundedHeight()},this.accessibility.fontScale(),{axes:this.showParallelAxes(),names:this.showParallelNames(),ticks:this.showParallelTicks()}));
+  protected readonly stellarMissingColors=computed(()=>this.ownedScene().observations.filter(p=>p.stellar?.type==='bubble'&&p.stellar.colorValue==null).length);
+  protected readonly stellarCenter=computed(()=>{
+    const center=this.ownedScene().stellar?.center;
+    if(!center||(!center.label&&!center.detail))return undefined;
+    const t=this.transform(),width=1.6*center.holeRadius*t.sx,halfHeight=center.label&&center.detail?14:7;
+    if(width<32||width<2*halfHeight*this.accessibility.fontScale())return undefined;
+    return {left:center.x*t.sx+t.x-width/2,top:center.y*t.sy+t.y-halfHeight*this.accessibility.fontScale(),width,label:center.label,detail:center.detail};
+  });
   protected readonly polarLabels=computed(()=>{
     const scene=this.ownedScene(),g=scene.polarGrid;if(!g)return [];const t=this.transform(),width=this.viewport()?.width??scene.width,scale=this.accessibility.fontScale();if(width<180||scale>1.5)return [];
     const labels:{id:string;left:number;top:number;width:number;text:string}[]=[],stride=Math.max(1,Math.ceil(g.spokes.length/12));
@@ -415,7 +447,7 @@ export class NativeChart {
   });
   protected readonly barLabels=computed(()=>barCategoryLabels(this.ownedScene()));
   protected readonly temporalYAxis=computed(()=>this.scene().family==='flame'||this.scene().family==='xrange'||this.scene().family==='timeline'||this.scene().family==='gantt'&&this.scene().gantt?.rows.orientation!=='vertical');
-  protected readonly horizontalBars=computed(()=>isHorizontalBarFamily(this.scene().family)||this.scene().family==='bullet'&&this.scene().bulletOrientation==='horizontal');
+  protected readonly horizontalBars=computed(()=>this.scene().cartesianOrientation==='horizontal'||isHorizontalBarFamily(this.scene().family)||this.scene().family==='bullet'&&this.scene().bulletOrientation==='horizontal');
   protected readonly categoryYAxis=computed(()=>this.horizontalBars()||this.temporalYAxis()||this.scene().family==='heatmap');
   protected readonly valueAxisWidth=computed(()=>{
     const scale=Math.max(1,this.accessibility.fontScale());

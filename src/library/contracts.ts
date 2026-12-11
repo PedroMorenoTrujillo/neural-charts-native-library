@@ -24,7 +24,7 @@ import type {NativeStackGroupsLayout,NativeMixedAxesLayout} from './composition-
 import type {NativeCircularFrame,NativeRadialSummary} from './circular-scene.js';
 export type {NativeCircularGeometry,NativeSectorCircularFrame,NativeGaugeCircularBase,NativeSolidGaugeFrame,NativeNeedleGaugeFrame,NativeCircularFrame,NativeRadialSummary} from './circular-scene.js';
 export type {NativeStackGroupsLayout,NativeMixedAxesLayout,NativeMixedYAxisFrame} from './composition-scene.js';
-export type ChartFamily = import('./financial-families.js').NativeFinancialFamily | 'gantt' | 'fan' | 'regression' | 'flame' | 'violin' | 'dendrogram' | 'parallel' | 'heatmap' | 'venn' | 'wordcloud' | 'pictorial' | 'tilemap' | 'contour' | 'dependencywheel' | 'arcdiagram' | 'chord' | 'bullet' | 'variwide' | 'xrange' | 'timeline' | 'sankey' | 'vector' | 'windbarb' | 'networkgraph' | 'packedbubble' | 'sunburst' | 'treegraph' | 'organization' | 'variablepie' | 'item' | 'polygon' | 'lollipop' | 'dumbbell' | 'columnpyramid' | 'boxplot' | 'errorbar' | 'streamgraph' | 'areaspline' | 'arearange' | 'areasplinerange' | 'columnrange' | 'histogram' | 'bellcurve' | 'funnel' | 'pyramid' | 'pareto' | 'radar' | 'polar' | 'windrose' | 'radialbar' | 'waterfall' | 'treemap' | 'line' | 'area' | 'spline' | 'mixed' | 'scatter' | 'column' | 'bar' | 'pie' | 'donut' | 'gauge' | 'bubble';
+export type ChartFamily = import('./financial-families.js').NativeFinancialFamily | 'stellar' | 'gantt' | 'fan' | 'regression' | 'flame' | 'violin' | 'dendrogram' | 'parallel' | 'heatmap' | 'venn' | 'wordcloud' | 'pictorial' | 'tilemap' | 'contour' | 'dependencywheel' | 'arcdiagram' | 'chord' | 'bullet' | 'variwide' | 'xrange' | 'timeline' | 'sankey' | 'vector' | 'windbarb' | 'networkgraph' | 'packedbubble' | 'sunburst' | 'treegraph' | 'organization' | 'variablepie' | 'item' | 'polygon' | 'lollipop' | 'dumbbell' | 'columnpyramid' | 'boxplot' | 'errorbar' | 'streamgraph' | 'areaspline' | 'arearange' | 'areasplinerange' | 'columnrange' | 'histogram' | 'bellcurve' | 'funnel' | 'pyramid' | 'pareto' | 'radar' | 'polar' | 'windrose' | 'radialbar' | 'waterfall' | 'treemap' | 'line' | 'area' | 'spline' | 'mixed' | 'scatter' | 'column' | 'bar' | 'pie' | 'donut' | 'gauge' | 'bubble';
 export type TooltipMode = 'floating' | 'docked' | 'off';
 export type TooltipContent = 'point' | 'shared';
 export type LegendPosition = 'top' | 'bottom' | 'left' | 'right';
@@ -65,7 +65,9 @@ export type NativeReferenceBand=NativeReferenceBandStyle&Readonly<{axis:'x'|'y';
   Readonly<{status:'visible';box:Readonly<{x:number;y:number;width:number;height:number}>}>
   |Readonly<{status:'outside'|'unavailable';box?:never}>
 );
+export type NativeFlagShape='square'|'circle'|'flag';
 export interface NativePointAppearance {readonly seriesId:string;readonly pointId:string;readonly color:string;}
+export interface NativeFlagAppearance extends NativePointAppearance {readonly flagShape?:NativeFlagShape;}
 /** Presentation inputs for reusable configurations. Bind fields to NativeChart inputs. */
 export interface NativeChartPresentation {
   readonly animationKey?: number;
@@ -108,6 +110,7 @@ export type HitRegion = PlanCompoundPolygonHit | Readonly<{type:'polygon';vertic
 export type ObservationGroup = Readonly<{key:string;label:string;coordinate:number}>;
 export type Observation = Readonly<{
   readonly valueAxis?:'primary'|'secondary';
+  readonly valueAxisId?:string;
   readonly fan?:NativeFanValue;
   readonly regression?:NativeRegressionValue;
   readonly flame?:NativeFlameValue;
@@ -116,6 +119,7 @@ export type Observation = Readonly<{
   readonly parallel?:NativeParallelValue;
   readonly heatmap?:NativeHeatmapValue;
   readonly venn?:PlanVennValue;
+  readonly stellar?:import('@neural-charts/core/plan').PlanStellarValue;
   readonly pictorial?:PlanPictorialValue;
   readonly tilemap?:NativeTilemapValue;
   readonly contour?:PlanContourValue;
@@ -162,12 +166,17 @@ export interface NativeSeries {
   readonly name:string;
   readonly color:string;
   readonly path?:string;
+  readonly pattern?:import('./sector-fill.js').NativeSectorPattern;
+  readonly fillGradient?:import('./sector-fill.js').NativeSectorGradient;
+  readonly dash?:'solid'|'dashed'|'dotted';
+  readonly marker?:NativeMarkerShape;
   readonly areaPath?:string;
   /** Opaque relationship nodes, painted above every ribbon. */
   readonly nodePath?:string;
   readonly fill?:boolean;
   readonly circles?:readonly NativeCircle[];
   readonly bars?:readonly NativeBar[];
+  readonly polarColumns?:readonly Readonly<{pointId:string;path:string;strokeOnly?:true}>[];
   readonly financialParts?:readonly import('./financial-scene.js').NativeFinancialPart[];
 }
 interface NativeAxisTickValue {readonly value?:number;readonly type?:'number'|'time';}
@@ -187,6 +196,8 @@ export interface NativeEventSummary {
   readonly visible:boolean;readonly missing:boolean;
 }
 export interface NativeScene extends ComparisonFields {
+  readonly cartesianOrientation?:'horizontal';
+  readonly stellar?:import('./stellar-scene.js').NativeStellarGeometry;
   readonly circular?:NativeCircularFrame;
   readonly radialSummary?:NativeRadialSummary;
   readonly stackGroups?:NativeStackGroupsLayout;
@@ -211,6 +222,7 @@ export interface NativeScene extends ComparisonFields {
   readonly clip?:Readonly<{x:number;y:number;width:number;height:number}>;
   readonly distribution?:Readonly<{derived:true;sampleCount:number;mean?:number;sampleStandardDeviation?:number}>;
   readonly secondaryGrid?:readonly NativeGridTick[];
+  readonly additionalYAxes?:readonly import('@neural-charts/core/plan').PlanAdditionalYAxisFrame[];
   readonly polarGrid?:Readonly<{cx:number;cy:number;radius:number;rings:readonly Readonly<{radius:number;label:string;path?:string}>[];spokes:readonly Readonly<{id:string;x:number;y:number;label:string}>[]}>;
   readonly schema: 'nc-native-scene/0';
   readonly family: ChartFamily;

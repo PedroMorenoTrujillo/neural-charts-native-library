@@ -1,4 +1,4 @@
-import type {NativePointAppearance,NativeReference,NativeReferenceStyle,NativeReferenceBand,NativeReferenceBandStyle,NativeScene} from './contracts.js';
+import type {NativeFlagAppearance,NativePointAppearance,NativeReference,NativeReferenceStyle,NativeReferenceBand,NativeReferenceBandStyle,NativeScene} from './contracts.js';
 import {identityKey} from './contracts.js';
 import {isHorizontalBarFamily,supportsReferenceAxis} from './chart-capabilities.js';
 
@@ -40,13 +40,14 @@ export function ownPointAppearance(input:readonly NativePointAppearance[]|undefi
   if(input===undefined)return undefined;
   if(!Array.isArray(input)||input.length>256)throw Error('Unbounded point colors');
   const ids=new Set<string>();const points=input.map(item=>{
-    const fields=record(item,['seriesId','pointId','color']),seriesId=fields['seriesId']?.value,pointId=fields['pointId']?.value,color=fields['color']?.value;
+    const fields=record(item,['seriesId','pointId','color','flagShape']),flagShape=fields['flagShape']?.value,seriesId=fields['seriesId']?.value,pointId=fields['pointId']?.value,color=fields['color']?.value;
     if(!text(seriesId,128)||!text(pointId,128)||typeof color!=='string'||!hex.test(color))throw Error('Invalid point color');
-    const point={seriesId,pointId,color},key=identityKey(point);if(ids.has(key))throw Error('Duplicate point color');ids.add(key);return point;
+    if(flagShape!==undefined&&!['square','circle','flag'].includes(flagShape))throw Error('Invalid flag shape');
+    const point={seriesId,pointId,color,...(flagShape?{flagShape}:{})},key=identityKey(point);if(ids.has(key))throw Error('Duplicate point color');ids.add(key);return point;
   });
   return points.sort((a,b)=>{const first=identityKey(a),last=identityKey(b);return first<last?-1:first>last?1:0;});
 }
-export function samePointAppearance(a:readonly NativePointAppearance[]|undefined,b:readonly NativePointAppearance[]|undefined):boolean{return (a?.length??0)===(b?.length??0)&&(a??[]).every((point,index)=>point.seriesId===b?.[index]?.seriesId&&point.pointId===b[index]!.pointId&&point.color===b[index]!.color);}
+export function samePointAppearance(a:readonly NativePointAppearance[]|undefined,b:readonly NativePointAppearance[]|undefined):boolean{return (a?.length??0)===(b?.length??0)&&(a??[]).every((point,index)=>point.seriesId===b?.[index]?.seriesId&&point.pointId===b[index]!.pointId&&point.color===b[index]!.color&&(point as NativeFlagAppearance).flagShape===(b[index] as NativeFlagAppearance).flagShape);}
 export function sameReferenceStyle(a:NativeReferenceStyle,b:NativeReferenceStyle):boolean{return a.label===b.label&&sameReferencePaint(a,b);}
 export function sameReferencePaint(a:NativeReferenceStyle,b:NativeReferenceStyle):boolean{return a.color===b.color&&a.width===b.width&&a.dash===b.dash;}
 function referenceBandStyle(input:unknown,extra:readonly string[]=[]):NativeReferenceBandStyle{

@@ -6,6 +6,12 @@ Native charts for Angular Native apps on iOS and Android. The beta provides type
 
 **[Open the documentation and interactive demos](https://charts-native.neuralui.org/)**
 
+## Chart variants
+
+The [interactive catalog](https://charts-native.neuralui.org/docs/catalog) includes horizontal value axes, per-series strokes and markers, rotated column labels, patterned and gradient pie slices, fixed or layered networks, volume-scaled candles, and event symbols. Open a demo and expand its code section for the current data and options.
+
+For mixed charts, declare independent scales in `data.axes.additionalY` and give each series its scale ID. The meteogram uses wind barbs on a separate scale. Use `editNativeNetworkNode` to pin or release a network node and `transferNativePackedBubble` to move a point between series while retaining its ID and original measurement.
+
 ## Get started
 
 Start with Angular 22.2 or later in the 22.x series, Angular Native 0.33.x, Expo SDK 58 (58.0.16 or later within 58.0.x, or 58.1.x), React Native 0.88.x and `react-native-svg` 15.15.4. Keep your Angular Native packages on the same release. This host can also install Neural Native 0.1.0-beta.17. For Angular Native 0.32.x, use Charts Native 0.1.0-beta.17. For Angular Native 0.31.x, use Charts Native 0.1.0-beta.16. For Angular Native 0.30.x, use Charts Native 0.1.0-beta.15. For Angular Native 0.29.x, use Charts Native 0.1.0-beta.14. For Angular Native 0.27.0, use Charts Native 0.1.0-beta.13. Expo Go for SDK 58 ships with SVG 15.16.0, so build your app with SVG 15.15.4. Use the Angular Native Metro preset and a `GestureRoot`. Follow the [installation guide](https://charts-native.neuralui.org/docs/installation).
@@ -162,6 +168,8 @@ The overview represents the first visible series by default. Set `seriesId` to c
 Use Vitest and `@ng-native/testing` to check selection, legend visibility and invalid data in your app. The [testing guide](https://charts-native.neuralui.org/docs/testing) includes the setup and a complete spec to copy.
 
 ## Español
+
+El [catálogo interactivo](https://charts-native.neuralui.org/docs/catalog) incluye orientación horizontal del eje de valores, estilos por serie, etiquetas giradas, tramas y degradados por sector, redes fijas o por capas, velas con ancho por volumen y formas por evento. Abre una demo y despliega su código para copiar los datos y opciones actuales.
 
 Neural Charts Native renderiza gráficas interactivas para aplicaciones Angular Native en iOS y Android. Usa Angular 22.2 o posterior dentro de 22.x, Angular Native 0.33.x, Expo SDK 58 compatible, React Native 0.88.x y `react-native-svg@15.15.4`. Mantén los paquetes `@ng-native/*` en la misma línea y configura Metro y `GestureRoot` con la [guía de instalación](https://charts-native.neuralui.org/docs/installation).
 

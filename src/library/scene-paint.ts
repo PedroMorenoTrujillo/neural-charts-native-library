@@ -3,7 +3,7 @@ import {identityKey} from './contracts.js';
 
 const colors=new WeakMap<NativeScene,ReadonlyMap<string,string>>();
 export function pointPaint(scene:NativeScene):ReadonlyMap<string,string>{
-  let cached=colors.get(scene);if(!cached){cached=new Map((scene.points??[]).map(point=>[identityKey(point),point.color]));colors.set(scene,cached);}return cached;
+  let cached=colors.get(scene);if(!cached){cached=new Map((scene.family==='stellar'?scene.observations.map(point=>({...point.id,color:point.color})):scene.points??[]).map(point=>[identityKey(point),point.color]));colors.set(scene,cached);}return cached;
 }
 export function pointOverrideColor(scene:NativeScene,id:DatumId):string|undefined{return pointPaint(scene).get(identityKey(id));}
 export function paintGroups<T extends {readonly pointId?:string}>(seriesId:string,baseColor:string,items:readonly T[],overrides:ReadonlyMap<string,string>):ReadonlyMap<string,readonly T[]>{
