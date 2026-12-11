@@ -10,8 +10,8 @@ export function showVariwideSourceWarning(scene:NativeScene):boolean{
 export function chartEmptyState(scene:NativeScene,locale:'en'|'es'):ChartEmptyState|undefined{
   if(scene.wordcloud?.status==='measuring')return undefined;
   const positiveArea=(bar:{readonly width:number;readonly height:number})=>bar.width>0&&bar.height>0;
-  const marks=scene.series.some(series=>series.path||series.areaPath||series.nodePath||series.textGlyphs?.length||
-    series.cells?.length||series.circles?.some(circle=>circle.radius>0)||series.bars?.some(positiveArea)||
+  const marks=!!scene.stellar?.center.slices.length||scene.series.some(series=>series.path||series.areaPath||series.nodePath||series.textGlyphs?.length||
+    series.polarColumns?.length||series.cells?.length||series.circles?.some(circle=>circle.radius>0)||series.bars?.some(positiveArea)||
     series.financialParts?.some(part=>part.opacity!==0&&(part.path||part.bars?.some(positiveArea))));
   if(marks)return undefined;
   const en=locale==='en';

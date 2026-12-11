@@ -44,6 +44,7 @@ export enum NativeChartType {
   BoxPlot='boxplot',
   ErrorBar='errorbar',
   Violin='violin',
+  Stellar='stellar',
   Radar='radar',
   Polar='polar',
   WindRose='windrose',

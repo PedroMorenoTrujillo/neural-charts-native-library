@@ -6,7 +6,7 @@ export function ownPolarGrid(scene:NativeScene):NonNullable<NativeScene['polarGr
   const g=scene.polarGrid!;
   const finite=(v:number)=>typeof v==='number'&&Number.isFinite(v);
   const label=(v:string)=>typeof v==='string'&&v.length<=200;
-  if(!['parallel','radar','polar','windrose','radialbar'].includes(scene.family)||!g||![g.cx,g.cy,g.radius].every(finite)||g.radius<=0||g.cx-g.radius<0||g.cy-g.radius<0||g.cx+g.radius>scene.width||g.cy+g.radius>scene.height||!Array.isArray(g.rings)||g.rings.length>32||!Array.isArray(g.spokes)||g.spokes.length>32)throw Error('Invalid polar grid');
+  if(!['stellar','parallel','radar','polar','windrose','radialbar'].includes(scene.family)||!g||![g.cx,g.cy,g.radius].every(finite)||g.radius<=0||g.cx-g.radius<0||g.cy-g.radius<0||g.cx+g.radius>scene.width||g.cy+g.radius>scene.height||!Array.isArray(g.rings)||g.rings.length>32||!Array.isArray(g.spokes)||g.spokes.length>32)throw Error('Invalid polar grid');
   const ids=new Set<string>();
   const rings=g.rings.map(r=>{
     if(!finite(r.radius)||r.radius<0||r.radius>g.radius+1e-8||!label(r.label)||r.path!==undefined&&(typeof r.path!=='string'||r.path.length>16000))throw Error('Invalid polar ring');

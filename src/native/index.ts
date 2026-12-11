@@ -28,3 +28,5 @@ export type {NativeCircularArcOptions,NativePieLayoutOptions,NativeDonutLayoutOp
 export type {NativeMixedRangesLayout} from '../library/composition-scene.js';
 
 export type {NativeMixedRangeData,NativeMixedRangeSeries,NativeMixedRangePoint,NativeMixedRangeLineSeries} from '../native/data-options.js';
+
+export {editNativeNetworkNode,transferNativePackedBubble} from './graph-edits.js';

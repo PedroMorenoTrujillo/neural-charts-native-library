@@ -15,6 +15,8 @@ function utcDuration(value:number,format:(value:number)=>string,locale:'en'|'es'
 /** Range intervals are values; histogram intervals describe a frequency bin. */
 /** UTC values already contain their human-readable temporal unit. */
 export function observationUnit(point:Observation,family:ChartFamily,unit:string,secondaryUnit=''):string{
+  if(point.wind)return 'm/s';
+  if(point.stellar?.type==='slice')return '';
   if(point.valueAxis==='secondary')return secondaryUnit;
   if(point.dendrogram)return point.dendrogram.heightMode==='topology'?'':point.dendrogram.unit;
   if(point.parallel)return point.parallel.unit;
@@ -39,9 +41,9 @@ export function observationValue(point:Observation,family:ChartFamily,format:(va
     return (locale==='es'?'Flujo: ':'Flow: ')+display(point.value)+(point.sankey?.geometryOmitted?(locale==='es'?' · inferior a la precisión de dibujo':' · below drawing precision'):'');
   }
   if(family==='vector')return (locale==='es'?'Magnitud: ':'Magnitude: ')+format(point.value);
-  if(family==='windbarb')return (locale==='es'?'Velocidad: ':'Speed: ')+format(point.value);
+  if(family==='windbarb'||point.wind)return (locale==='es'?'Velocidad: ':'Speed: ')+format(point.value);
   if(family==='boxplot'&&point.minimumValue!==undefined&&point.q1Value!==undefined&&point.medianValue!==undefined&&point.q3Value!==undefined&&point.maximumValue!==undefined)return (locale==='es'?'Mín. ':'Min ')+format(point.minimumValue)+' · Q1 '+format(point.q1Value)+' · '+(locale==='es'?'Mediana ':'Median ')+format(point.medianValue)+' · Q3 '+format(point.q3Value)+' · Max '+format(point.maximumValue);
-  return (family==='mixed'||family==='arearange'||family==='areasplinerange'||family==='columnrange'||family==='errorbar'||family==='dumbbell')&&point.lowValue!==undefined&&point.highValue!==undefined
+  return (family==='radar'||family==='mixed'||family==='arearange'||family==='areasplinerange'||family==='columnrange'||family==='errorbar'||family==='dumbbell')&&point.lowValue!==undefined&&point.highValue!==undefined
     ?format(point.lowValue)+' – '+format(point.highValue):format(point.value);
 }
 
@@ -72,6 +74,8 @@ export function directionalDetails(point:Observation,format:(value:number)=>stri
   return [
     ...regressionDetails(point,regression,format,locale),
     ...financialDetails(point.financial,format,locale,family),
+    ...(point.stellar?.type==='slice'?[(locale==='es'?'Proporción: ':'Share: ')+format(point.stellar.share*100)+'%']:[]),
+    ...(point.stellar?.type==='bubble'?[(locale==='es'?'Ángulo: ':'Angle: ')+format(point.stellar.angle)+'°',...(point.stellar.colorValue===undefined?[]:[(locale==='es'?'Valor del color: ':'Colour value: ')+(point.stellar.colorValue===null?(locale==='es'?'Sin dato':'Unknown'):format(point.stellar.colorValue))])]:[]),
     ...(point.fan?.type==='interval'?[(locale==='es'?'Cobertura declarada: ':'Declared coverage: ')+format(point.fan.coverage*100)+'%']:[]),
     ...(point.flame?[(locale==='es'?'Tiempo propio: ':'Self duration: ')+(point.interval?.type==='time'?utcDuration(point.flame.selfDuration,format,locale):format(point.flame.selfDuration)+(unit?' '+unit:'')),(locale==='es'?'Profundidad: ':'Depth: ')+format(point.flame.depth),(locale==='es'?'Llamadas hijas: ':'Child calls: ')+format(point.flame.childCount)]:[]),
     ...(point.violin?['Q1: '+format(point.violin.q1)+' · Q3: '+format(point.violin.q3),(locale==='es'?'Intervalo: ':'Range: ')+format(point.violin.minimum)+' – '+format(point.violin.maximum),(locale==='es'?'Media: ':'Mean: ')+format(point.violin.mean),(locale==='es'?'Muestras conocidas: ':'Known samples: ')+format(point.violin.sampleCount),(locale==='es'?'Desconocidas: ':'Unknown: ')+format(point.violin.missingCount),point.violin.bandwidth===null?(locale==='es'?'Muestra constante, sin dispersión inventada':'Constant sample, no invented spread'):(locale==='es'?'Ancho del núcleo: ':'Kernel bandwidth: ')+format(point.violin.bandwidth)+(unit?' '+unit:'')]:[]),

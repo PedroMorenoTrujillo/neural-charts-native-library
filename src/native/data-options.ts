@@ -1,7 +1,7 @@
 import type {PlanMixedRangeSpec} from './plan.js';
 import type {NativeFinancialFamily,NativeFinancialIndicator,NativeFinancialPrice} from '../library/financial-families.js';
 import type {NativeGroupedStackLayoutOptions,NativeMixedAxesOptions,NativeMixedFormatOptions} from './composition-options.js';
-export type {NativeStackGroup,NativeGroupedStackLayoutOptions,NativeMixedAxesOptions,NativeMixedFormatOptions} from './composition-options.js';
+export type {NativeStackGroup,NativeGroupedStackLayoutOptions,NativeMixedAxesOptions,NativeMixedFormatOptions,NativeAdditionalValueAxisOptions} from './composition-options.js';
 import type {NativeFanData,NativeRegressionData} from './uncertainty-data.js';
 import type {NativePieLayoutOptions,NativeDonutLayoutOptions,NativeGaugeLayoutOptions} from './circular-options.js';
 export type {NativeCircularArcOptions,NativePieLayoutOptions,NativeDonutLayoutOptions,NativeGaugeLayoutOptions} from './circular-options.js';
@@ -20,6 +20,9 @@ import type {NativeWordCloudData,NativeWordCloudLayoutOptions} from './wordcloud
 export type {NativeWordCloudData,NativeWordCloudWord,NativeWordCloudGroup,NativeWordCloudLayoutOptions} from './wordcloud-data.js';
 import type {NativePictorialData,NativePictorialLayoutOptions} from './pictorial-data.js';
 export type {NativePictorialData,NativePictorialLayoutOptions,NativePictorialShape,NativePictorialMesh,NativePictorialVertex,NativePictorialPoint,NativePictorialSeries,NativePictorialAxesData} from './pictorial-data.js';
+import type {PlanRadarSpec} from '@neural-charts/core/plan';
+import type {NativeStellarData,NativeStellarLayoutOptions,NativeStellarAxesOptions,NativeStellarColorAxisOptions} from './stellar-data.js';
+export type {NativeStellarData,NativeStellarSeries,NativeStellarBubble,NativeStellarSlice,NativeStellarLayoutOptions,NativeStellarAxesOptions,NativeStellarColorAxisOptions} from './stellar-data.js';
 import type {NativeTilemapData,NativeTilemapLayoutOptions,NativeTilemapColorAxisOptions} from './tilemap-data.js';
 export type {NativeTilemapData,NativeTilemapLayoutOptions,NativeTilemapColorAxisOptions,NativeTileShape,NativeTilemapPoint,NativeTilemapSeries,NativeColorAxisScale,NativeColorStop,NativeColorClass} from './tilemap-data.js';
 import type {NativeContourData,NativeContourLayoutOptions} from './contour-data.js';
@@ -33,7 +36,7 @@ import type {PlanSankeySpec} from './plan.js';
 import type {PlanNetworkgraphSpec,PlanPackedBubbleSpec,PlanTreegraphSpec,PlanOrganizationSpec,PlanVariablePieSpec,PlanItemSpec,PlanPolygonSpec,PlanLollipopSpec,PlanDumbbellSpec,PlanColumnPyramidSpec,PlanBoxplotSpec,PlanErrorbarSpec,PlanSpec,PlanFunnelSpec,PlanPyramidSpec,PlanColumnSpec,PlanWaterfallPoint,NativePlanningResult,PlanViewportValue} from './plan.js';
 import type {ChartFamily,LegendPosition,TooltipMode,NativeTextStyleOptions,NativeMarkerStyle,NativeReferenceStyle,NativeReferenceBandStyle,NativePointAppearance} from '../library/contracts.js';
 import type {chartCapabilities,fixedDataLabelFamilies} from '../library/chart-capabilities.js';
-export type {NativeTextStyleOptions,NativeMarkerStyle,NativeMarkerShape,NativeReference,NativeReferenceStyle,NativeReferenceDash,NativeReferenceBand,NativeReferenceBandStyle,NativePointAppearance} from '../library/contracts.js';
+export type {NativeTextStyleOptions,NativeMarkerStyle,NativeMarkerShape,NativeReference,NativeReferenceStyle,NativeReferenceDash,NativeReferenceBand,NativeReferenceBandStyle,NativePointAppearance,NativeFlagAppearance,NativeFlagShape} from '../library/contracts.js';
 
 type DataPoint<T> = T extends object ? Omit<T,'color'|'datum'> & {readonly color?:never;readonly datum?:never} : T;
 type DataSeries<T> = T extends {readonly data:readonly (infer P)[]} ? Omit<T,'color'|'markers'|'dash'|'data'> & {readonly color?:never;readonly markers?:never;readonly dash?:never;readonly data:readonly DataPoint<P>[]} : T;
@@ -86,11 +89,12 @@ export type NativeFinancialPriceData<F extends NativeFinancialPrice=NativeFinanc
 export type NativeVolumeByPriceData=Extract<NativeFinancialData,{type:'vbp'}>;
 export type NativeFinancialIndicatorData<F extends NativeFinancialIndicator=NativeFinancialIndicator>=DataDefinition<import('./plan.js').NativeFinancialIndicatorPlan<F>>;
 
-export type NativeChartData = NativeFanData|NativeRegressionData|NativeFlameData|NativeViolinData|NativeDendrogramData|NativeParallelData|NativeWindRoseData|NativeRadialBarData| NativeHeatmapData|NativeVennData|NativeWordCloudData|NativePictorialData|NativeTilemapData|NativeContourData|NativeDependencyWheelData|NativeChordData|NativeArcDiagramData|NativeBulletData|NativeVariwideData|NativeXRangeData|NativeTimelineData|NativeGanttData|NativeSankeyData|NativePackedBubbleData|NativeSunburstData|NativeVariablePieData|NativeItemData|NativeLollipopData|NativeDumbbellData|NativeBoxplotData|NativeErrorbarData| DataDefinition<Exclude<PlanSpec,{family:'fan'|'regression'|'flame'|'violin'|'dendrogram'|'parallel'|'windrose'|'radialbar'|'heatmap'|'venn'|'wordcloud'|'pictorial'|'tilemap'|'contour'|'dependencywheel'|'arcdiagram'|'chord'|'bullet'|'variwide'|'xrange'|'timeline'|'sankey'|'packedbubble'|'sunburst'|'variablepie'|'item'|'lollipop'|'dumbbell'|'boxplot'|'errorbar'|'funnel'|'pyramid'|'treemap'|'waterfall'}>>|NativeFunnelData|NativePyramidData|NativeTreemapData|NativeWaterfallData;
+export type NativeChartData = NativeStellarData|NativeFanData|NativeRegressionData|NativeFlameData|NativeViolinData|NativeDendrogramData|NativeParallelData|NativeWindRoseData|NativeRadialBarData| NativeHeatmapData|NativeVennData|NativeWordCloudData|NativePictorialData|NativeTilemapData|NativeContourData|NativeDependencyWheelData|NativeChordData|NativeArcDiagramData|NativeBulletData|NativeVariwideData|NativeXRangeData|NativeTimelineData|NativeGanttData|NativeSankeyData|NativePackedBubbleData|NativeSunburstData|NativeVariablePieData|NativeItemData|NativeLollipopData|NativeDumbbellData|NativeBoxplotData|NativeErrorbarData| DataDefinition<Omit<PlanRadarSpec,'polarGrid'|'gapRatio'|'polarBubbleRadii'>>|DataDefinition<Exclude<PlanSpec,{family:'stellar'|'radar'|'fan'|'regression'|'flame'|'violin'|'dendrogram'|'parallel'|'windrose'|'radialbar'|'heatmap'|'venn'|'wordcloud'|'pictorial'|'tilemap'|'contour'|'dependencywheel'|'arcdiagram'|'chord'|'bullet'|'variwide'|'xrange'|'timeline'|'sankey'|'packedbubble'|'sunburst'|'variablepie'|'item'|'lollipop'|'dumbbell'|'boxplot'|'errorbar'|'funnel'|'pyramid'|'treemap'|'waterfall'}>>|NativeFunnelData|NativePyramidData|NativeTreemapData|NativeWaterfallData;
 export type NativeChartDiagnostic = Extract<NativePlanningResult,{status:'invalid'}>['diagnostic'];
 export type NativeParetoData=Extract<NativeChartData,{type:'pareto'}>;
 export type NativeRadarData=Extract<NativeChartData,{type:'radar'}>;
 export type NativeRadarSeries=NativeRadarData['series'][number];
+export type NativeRadarLayoutOptions=Pick<PlanRadarSpec,'polarGrid'|'gapRatio'|'polarBubbleRadii'>;
 export type NativePolarData=Extract<NativeChartData,{type:'polar'}>;
 export type NativeLineData = Extract<NativeChartData,{type:'line'}>;
 export type NativeAreaData=Extract<NativeChartData,{type:'area'}>;
@@ -151,8 +155,13 @@ export interface NativeMarkersOptions extends NativeMarkerStyle {
   readonly diameter?:number;
 }
 export interface NativeWaterfallAppearance {readonly positiveColor?:string;readonly negativeColor?:string;readonly totalColor?:string;readonly connectorColor?:string;}
+export type {NativeSectorPattern,NativeSectorGradient} from '../library/sector-fill.js';
 export interface NativeSeriesAppearance<F extends ChartFamily=ChartFamily> {
   readonly id:F extends 'gauge'?'reading':string;
+  readonly pattern?: F extends 'pie'|'donut'?import('../library/sector-fill.js').NativeSectorPattern:never;
+  readonly fillGradient?: F extends 'pie'|'donut'?import('../library/sector-fill.js').NativeSectorGradient:never;
+  readonly dash?: F extends 'line'|'area'|'areaspline'|'spline'|'mixed'?'solid'|'dashed'|'dotted':never;
+  readonly marker?: F extends 'line'|'area'|'areaspline'|'spline'|'mixed'?import('../library/contracts.js').NativeMarkerShape:never;
   readonly color:string;
   readonly name?:string;
 }
@@ -187,6 +196,14 @@ export interface NativeXRangeLayoutOptions extends NativeUnstackedLayoutOptions 
 export interface NativeTimelineLayoutOptions extends Omit<NativeUnstackedLayoutOptions,'markerRadius'> {readonly labelPosition?:'alternate'|'above'|'below';readonly labelMaxWidth?:number;readonly markerRadius?:number;}
 export interface NativeSankeyLayoutOptions extends NativeUnstackedLayoutOptions {readonly orientation?:'horizontal'|'vertical';readonly nodeWidth?:number;readonly nodePadding?:number;}
 export interface NativeHierarchyLayoutOptions extends NativeUnstackedLayoutOptions {readonly orientation?:'horizontal'|'vertical';}
+export interface NativeCartesianOrientationOptions {readonly orientation?:'horizontal'|'vertical';}
+export interface NativeNetworkLayoutOptions {readonly networkIterations?:number;}
+export interface NativeCandleLayoutOptions {
+  readonly candleWidth?:number;
+  readonly maxCandleWidth?:number;
+  readonly candleWidthBy?:'equal'|'volume';
+}
+export interface NativeOrganizationLayoutOptions extends NativeHierarchyLayoutOptions {readonly organizationChildren?:'row'|'hanging';}
 export interface NativeBoxplotLayoutOptions {readonly minRadiusRatio?:never;readonly radiusScale?:never;readonly columns?:never;readonly markerRadius?:never;readonly whiskerWidth?:number;readonly capWidth?:never;readonly neckWidth?:never;readonly neckHeight?:never;readonly reversed?:never;readonly stacking?:never;readonly stackLabels?:never;}
 export interface NativeErrorbarLayoutOptions {readonly minRadiusRatio?:never;readonly radiusScale?:never;readonly columns?:never;readonly markerRadius?:never;readonly capWidth?:number;readonly whiskerWidth?:never;readonly neckWidth?:never;readonly neckHeight?:never;readonly reversed?:never;readonly stacking?:never;readonly stackLabels?:never;}
 export interface NativeMarkerGlyphLayoutOptions {readonly minRadiusRatio?:never;readonly radiusScale?:never;readonly columns?:never;readonly markerRadius?:number;readonly whiskerWidth?:never;readonly capWidth?:never;readonly neckWidth?:never;readonly neckHeight?:never;readonly reversed?:never;readonly stacking?:never;readonly stackLabels?:never;}
@@ -225,10 +242,12 @@ export interface NativeAppearanceOptions<F extends ChartFamily=ChartFamily> {
   /** Use all to allow overlap, or truncate to limit each label's width. Defaults to auto. */
   readonly dataLabelLayout?:F extends typeof fixedDataLabelFamilies[number]?never:NativeLabelLayout;
   /** Cartesian tick labels. Defaults to auto. */
+  readonly xAxisLabelRotation?:F extends 'column' ? number : never;
+  readonly dataLabelRotation?:F extends 'column' ? number : never;
   readonly axisLabelLayout?:F extends ChartFamily?typeof chartCapabilities[F]['axes'] extends 'cartesian'?NativeLabelLayout:never:never;
   /** Stable series/slice IDs; gauge reading uses "reading". No geometry is recalculated. */
   readonly series?:F extends 'heatmap'|'tilemap'?never:readonly NativeSeriesAppearance<F>[];
-  readonly points?:F extends 'waterfall'|'line'|'area'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble'?readonly NativePointAppearance[]:never;
+  readonly points?:F extends 'flags'?readonly import('../library/contracts.js').NativeFlagAppearance[]:F extends 'waterfall'|'line'|'area'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble'?readonly NativePointAppearance[]:never;
 }
 export interface NativeRenderingOptions {readonly active?:boolean;}
 export interface NativeChartOptionGroups<F extends ChartFamily=ChartFamily> {
@@ -238,13 +257,13 @@ export interface NativeChartOptionGroups<F extends ChartFamily=ChartFamily> {
   readonly subtitle?:string;
   /** Value suffix; independent of axis titles. Gauges use data.unit. */
   readonly format?:F extends 'flame'|'violin'|'dendrogram'|'parallel'|'gauge'|'vector'|'windbarb' ? never : F extends 'mixed'?NativeMixedFormatOptions:NativeFormatOptions;
-  readonly axes?:F extends 'mixed'?NativeMixedAxesOptions:F extends 'flame'?NativeFlameAxesOptions:F extends 'violin'?NativeViolinAxesOptions:F extends 'dendrogram'?NativeDendrogramAxesOptions:F extends 'parallel'?NativeParallelAxesOptions:F extends 'heatmap'?NativeHeatmapAxesOptions:F extends 'pictorial'?NativePictorialAxesOptions:F extends 'fan'|'regression'|'contour'|'bullet'|'variwide'|'xrange'|'timeline'|'gantt'|'vector'|'windbarb'|'polygon'|'lollipop'|'dumbbell'|'columnpyramid'|'boxplot'|'errorbar'|'arearange'|'areasplinerange'|'columnrange'|'histogram'|'bellcurve'|'pareto'|'radar'|'polar'|'windrose'|'waterfall'|'line'|'area'|'streamgraph'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble'|NativeFinancialFamily ? NativeAxesOptions<F> : never;
+  readonly axes?:F extends 'stellar'?NativeStellarAxesOptions:F extends 'mixed'?NativeMixedAxesOptions:F extends 'flame'?NativeFlameAxesOptions:F extends 'violin'?NativeViolinAxesOptions:F extends 'dendrogram'?NativeDendrogramAxesOptions:F extends 'parallel'?NativeParallelAxesOptions:F extends 'heatmap'?NativeHeatmapAxesOptions:F extends 'pictorial'?NativePictorialAxesOptions:F extends 'fan'|'regression'|'contour'|'bullet'|'variwide'|'xrange'|'timeline'|'gantt'|'vector'|'windbarb'|'polygon'|'lollipop'|'dumbbell'|'columnpyramid'|'boxplot'|'errorbar'|'arearange'|'areasplinerange'|'columnrange'|'histogram'|'bellcurve'|'pareto'|'radar'|'polar'|'windrose'|'waterfall'|'line'|'area'|'streamgraph'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble'|NativeFinancialFamily ? NativeAxesOptions<F> : never;
   readonly legend?:F extends 'flame'|'dendrogram'|'heatmap'|'gauge'|'treemap'|'gantt' ? never : NativeLegendOptions;
   readonly tooltip?:NativeTooltipOptions<F>;
   readonly animation?:NativeAnimationOptions;
   readonly interaction?:NativeInteractionOptions;
-  readonly colorAxis?:F extends 'heatmap'?NativeHeatmapColorAxisOptions:F extends 'tilemap'?NativeTilemapColorAxisOptions:never;
-  readonly layout?:F extends 'pie'?NativePieLayoutOptions:F extends 'donut'?NativeDonutLayoutOptions:F extends 'gauge'?NativeGaugeLayoutOptions:F extends 'flame'?NativeFlameLayoutOptions:F extends 'violin'?NativeViolinLayoutOptions:F extends 'dendrogram'?NativeDendrogramLayoutOptions:F extends 'parallel'?NativeParallelLayoutOptions:F extends 'windrose'?NativeWindRoseLayoutOptions:F extends 'radialbar'?NativeRadialBarLayoutOptions:F extends 'heatmap'?NativeHeatmapLayoutOptions:F extends 'venn'?NativeVennLayoutOptions:F extends 'wordcloud'?NativeWordCloudLayoutOptions:F extends 'pictorial'?NativePictorialLayoutOptions:F extends 'tilemap'?NativeTilemapLayoutOptions:F extends 'contour'?NativeContourLayoutOptions:F extends 'dependencywheel'|'chord'?NativeRadialRelationshipLayoutOptions:F extends 'arcdiagram'?NativeArcDiagramLayoutOptions:F extends 'bullet'?NativeBulletLayoutOptions:F extends 'variwide'?NativeVariwideLayoutOptions:F extends 'xrange'?NativeXRangeLayoutOptions:F extends 'timeline'?NativeTimelineLayoutOptions:F extends 'gantt'?NativeGanttLayoutOptions:F extends 'sankey'?NativeSankeyLayoutOptions:F extends 'treegraph'|'organization'?NativeHierarchyLayoutOptions:F extends 'packedbubble'?NativeUnstackedLayoutOptions&Readonly<{splitSeries?:boolean}>:F extends 'variablepie'?NativeVariablePieLayoutOptions:F extends 'item'?NativeItemLayoutOptions:F extends 'lollipop'|'dumbbell'?NativeMarkerGlyphLayoutOptions:F extends 'boxplot'?NativeBoxplotLayoutOptions:F extends 'errorbar'?NativeErrorbarLayoutOptions:F extends 'funnel'?NativeFunnelLayoutOptions:F extends 'pyramid'?NativePyramidLayoutOptions:F extends 'column'|'bar'?NativeLayoutOptions|NativeGroupedStackLayoutOptions:F extends 'area'|'areaspline'?NativeLayoutOptions:never;
+  readonly colorAxis?:F extends 'stellar'?NativeStellarColorAxisOptions:F extends 'heatmap'?NativeHeatmapColorAxisOptions:F extends 'tilemap'?NativeTilemapColorAxisOptions:never;
+  readonly layout?:F extends 'candlestick'|'hollowcandlestick'|'heikinashi'?NativeCandleLayoutOptions:F extends 'networkgraph'?NativeNetworkLayoutOptions:F extends 'radar'?NativeRadarLayoutOptions:F extends 'stellar'?NativeStellarLayoutOptions:F extends 'pie'?NativePieLayoutOptions:F extends 'donut'?NativeDonutLayoutOptions:F extends 'gauge'?NativeGaugeLayoutOptions:F extends 'flame'?NativeFlameLayoutOptions:F extends 'violin'?NativeViolinLayoutOptions:F extends 'dendrogram'?NativeDendrogramLayoutOptions:F extends 'parallel'?NativeParallelLayoutOptions:F extends 'windrose'?NativeWindRoseLayoutOptions:F extends 'radialbar'?NativeRadialBarLayoutOptions:F extends 'heatmap'?NativeHeatmapLayoutOptions:F extends 'venn'?NativeVennLayoutOptions:F extends 'wordcloud'?NativeWordCloudLayoutOptions:F extends 'pictorial'?NativePictorialLayoutOptions:F extends 'tilemap'?NativeTilemapLayoutOptions:F extends 'contour'?NativeContourLayoutOptions:F extends 'dependencywheel'|'chord'?NativeRadialRelationshipLayoutOptions:F extends 'arcdiagram'?NativeArcDiagramLayoutOptions:F extends 'bullet'?NativeBulletLayoutOptions:F extends 'variwide'?NativeVariwideLayoutOptions:F extends 'xrange'?NativeXRangeLayoutOptions:F extends 'timeline'?NativeTimelineLayoutOptions:F extends 'gantt'?NativeGanttLayoutOptions:F extends 'sankey'?NativeSankeyLayoutOptions:F extends 'organization'?NativeOrganizationLayoutOptions:F extends 'treegraph'?NativeHierarchyLayoutOptions:F extends 'packedbubble'?NativeUnstackedLayoutOptions&Readonly<{splitSeries?:boolean}>:F extends 'variablepie'?NativeVariablePieLayoutOptions:F extends 'item'?NativeItemLayoutOptions:F extends 'lollipop'|'dumbbell'?NativeMarkerGlyphLayoutOptions:F extends 'boxplot'?NativeBoxplotLayoutOptions:F extends 'errorbar'?NativeErrorbarLayoutOptions:F extends 'funnel'?NativeFunnelLayoutOptions:F extends 'pyramid'?NativePyramidLayoutOptions:F extends 'column'|'bar'?NativeLayoutOptions|NativeGroupedStackLayoutOptions:F extends 'area'|'areaspline'?NativeLayoutOptions&NativeCartesianOrientationOptions:F extends 'line'|'spline'|'arearange'|'areasplinerange'|'columnrange'|'mixed'?NativeCartesianOrientationOptions:never;
   readonly viewport?:F extends 'fan'|'regression'|'flame'|'contour'|'variwide'|'xrange'|'timeline'|'gantt'|'sankey'|'vector'|'windbarb'|'packedbubble'|'networkgraph'|'treegraph'|'organization'|'polygon'|'lollipop'|'dumbbell'|'columnpyramid'|'boxplot'|'errorbar'|'arearange'|'areasplinerange'|'columnrange'|'pareto'|'waterfall'|'line'|'area'|'streamgraph'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble'|NativeFinancialFamily?NativeViewportOptions<F>:never;
   readonly appearance?:NativeAppearanceOptions<F>;
 }

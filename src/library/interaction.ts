@@ -88,7 +88,7 @@ export class NativeChartSession {
     this.listener = listener;
     const groups = new Map<number, Observation[]>();
     for (const p of (isNativeFinancialFamily(this.scene.family)||['fan','bullet','streamgraph','lollipop','dumbbell','columnpyramid','boxplot','errorbar','arearange','areasplinerange','columnrange','histogram','bellcurve','pareto','waterfall','line','area','streamgraph','areaspline','spline','mixed','column','bar'].includes(this.scene.family))?this.scene.observations:[]) {
-      let coordinate = contentMode==='shared'?p.group!.coordinate:(isHorizontalBarFamily(this.scene.family)||this.scene.family==='bullet'&&this.scene.bulletOrientation==='horizontal')?p.y:p.x;
+      let coordinate = contentMode==='shared'?p.group!.coordinate:((this.scene.cartesianOrientation==='horizontal'||isHorizontalBarFamily(this.scene.family))||this.scene.family==='bullet'&&this.scene.bulletOrientation==='horizontal')?p.y:p.x;
       // Co-located mixed marks share one bucket even if rectangle arithmetic rounds differently.
       if (scene.family === 'mixed' && p.group && Math.abs(coordinate - p.group.coordinate) < 1e-8) {
         coordinate = p.group.coordinate;
@@ -106,19 +106,35 @@ export class NativeChartSession {
     this.sharedOrder.forEach((p,i)=>this.groupPositions.set(p.group!.key,i));
     if(contentMode==='shared'&&initialGroup){const restored=this.semanticGroups.get(initialGroup)?.[0];if(restored){this.active=restored;this.selected=restored.id;}}
     this.relationships=relationshipFamily(scene.family)?new RelationshipHitIndex(scene):null;
-    this.annular=scene.family==='windrose'||scene.family==='radialbar'?new AnnularSectorHitIndex(this.scene.observations):null;
+    this.annular=scene.family==='windrose'||scene.family==='radialbar'||scene.family==='radar'||scene.family==='stellar'?new AnnularSectorHitIndex(this.scene.observations):null;
     this.radial = scene.family==='variablepie'||scene.family==='polar'||scene.family==='pie'||scene.family==='donut'||scene.family==='gauge'
       ? this.scene.observations.filter(p=>p.hit?.type==='sector'&&p.hit.end>p.hit.start&&p.hit.radius>p.hit.innerRadius).sort((a,b)=>(a.hit!.type==='sector'?a.hit!.start:0)-(b.hit!.type==='sector'?b.hit!.start:0)):[];
     const firstSector=this.radial[0]?.hit;
     this.radialOrigin=firstSector?.type==='sector'?firstSector.start:0;
     this.radialPhase=(this.radialOrigin%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
     // Bubble hit regions are indexed once. A touch only examines the cell under the finger.
-    if((scene.family==='vector'||scene.family==='windbarb'||scene.family==='networkgraph'||scene.family==='packedbubble'||scene.family==='treegraph'||scene.family==='polygon'||scene.family==='dendrogram'||scene.family==='parallel'||scene.family==='radar'||scene.family==='bubble'||scene.family==='scatter'))for(const p of this.scene.observations){const h=p.hit;if(!h||h.type!=='circle'||h.radius<=0)continue;
+    if((scene.family==='vector'||scene.family==='windbarb'||scene.family==='networkgraph'||scene.family==='packedbubble'||scene.family==='treegraph'||scene.family==='polygon'||scene.family==='dendrogram'||scene.family==='parallel'||scene.family==='radar'||scene.family==='stellar'||scene.family==='bubble'||scene.family==='scatter'))for(const p of this.scene.observations){const h=p.hit;if(!h||h.type!=='circle'||h.radius<=0)continue;
       for(let x=Math.max(0,Math.floor((h.cx-h.radius)/this.cellSize));x<=Math.min(Math.floor(this.scene.width/this.cellSize),Math.floor((h.cx+h.radius)/this.cellSize));x++)
         for(let y=Math.max(0,Math.floor((h.cy-h.radius)/this.cellSize));y<=Math.min(Math.floor(this.scene.height/this.cellSize),Math.floor((h.cy+h.radius)/this.cellSize));y++){
           const key=x+','+y;const points=this.hitCells.get(key)??[];points.push(p);this.hitCells.set(key,points);
         }
     }
+  }
+  private pickRadialMarks(x:number,y:number):Observation|null{
+    let nearest:Observation|undefined,nearestDistance=Infinity;
+    for(let cx=Math.floor((x-this.touchTolerance)/this.cellSize);cx<=Math.floor((x+this.touchTolerance)/this.cellSize);cx++){
+      for(let cy=Math.floor((y-this.touchTolerance)/this.cellSize);cy<=Math.floor((y+this.touchTolerance)/this.cellSize);cy++){
+        for(const point of this.hitCells.get(cx+','+cy)??[]){
+          const hit=point.hit;
+          if(hit?.type!=='circle')continue;
+          const distance=(x-hit.cx)**2+(y-hit.cy)**2;
+          if(distance<=Math.max(hit.radius,this.touchTolerance)**2&&distance<nearestDistance){nearest=point;nearestDistance=distance;}
+        }
+      }
+    }
+    const sector=this.annular?.pick(x,y);
+    const chosen=sector&&this.scene.family==='stellar'?sector:nearest??sector;
+    return chosen?this.point(chosen.id):null;
   }
   get snapshot(): InteractionSnapshot {const shared=this.shared();return Object.freeze({active: this.active, selected: this.selected, scrubbing: this.scrubbing,...(shared?{shared}:{}),...(this.pinned?{pinned:true as const}:{})});}
   /** Freeze the last displayed observation, dropping any queued exploration. No new haptic. */
@@ -240,6 +256,7 @@ export class NativeChartSession {
       const plot=this.scene.clip;
       if(plot&&(x<plot.x||x>plot.x+plot.width||y<plot.y||y>plot.y+plot.height))return null;
     }
+    if(this.scene.family==='stellar'||this.scene.family==='radar')return this.pickRadialMarks(x,y);
     if(this.scene.family==='sunburst'){
       let selected:Observation|null=null,deepest=-1;
       for(const point of this.scene.observations){const hit=point.hit;if(hit?.type!=='sector'||hit.radius<=hit.innerRadius)continue;
@@ -262,7 +279,7 @@ export class NativeChartSession {
     if(this.relationships)return this.relationships.pick(x,y,this.touchTolerance)??(continuous?this.active:null);
     if(this.scene.family==='sankey')return sankeyObservation(this.scene.observations,x,y)??(continuous?this.active:null);
     if(this.scene.family==='funnel'||this.scene.family==='pyramid')return polygonObservation(this.scene.observations,x,y);
-    if((this.scene.family==='vector'||this.scene.family==='windbarb'||this.scene.family==='networkgraph'||this.scene.family==='packedbubble'||this.scene.family==='treegraph'||this.scene.family==='polygon'||this.scene.family==='dendrogram'||this.scene.family==='parallel'||this.scene.family==='radar'||this.scene.family==='bubble'||this.scene.family==='scatter')){
+    if((this.scene.family==='vector'||this.scene.family==='windbarb'||this.scene.family==='networkgraph'||this.scene.family==='packedbubble'||this.scene.family==='treegraph'||this.scene.family==='polygon'||this.scene.family==='dendrogram'||this.scene.family==='parallel'||this.scene.family==='bubble'||this.scene.family==='scatter')){
       const candidates=new Set<Observation>();
       for(let cx=Math.floor((x-this.touchTolerance)/this.cellSize);cx<=Math.floor((x+this.touchTolerance)/this.cellSize);cx++)
         for(let cy=Math.floor((y-this.touchTolerance)/this.cellSize);cy<=Math.floor((y+this.touchTolerance)/this.cellSize);cy++)
@@ -288,7 +305,7 @@ export class NativeChartSession {
     }
     if(['variablepie','polar','pie','donut','gauge'].includes(this.scene.family))return null;
     if (this.groups.length === 0) return null;
-    const target = isHorizontalBarFamily(this.scene.family) ? y : x;
+    const target = (this.scene.cartesianOrientation==='horizontal'||isHorizontalBarFamily(this.scene.family)) ? y : x;
     let low = 0, high = this.groups.length;
     while (low < high) { const mid = (low + high) >>> 1; if (this.groups[mid]!.coordinate < target) low = mid + 1; else high = mid; }
     const left = this.groups[Math.max(0, low - 1)]!;
@@ -317,10 +334,10 @@ export class NativeChartSession {
       // destroying and recreating the tooltip at every gap.
       if(precise||!continuous)return precise;
     }
-    const other = isHorizontalBarFamily(this.scene.family) ? x : y;
+    const other = (this.scene.cartesianOrientation==='horizontal'||isHorizontalBarFamily(this.scene.family)) ? x : y;
     if(this.contentMode==='shared')return this.semanticGroups.get(group.points[0]!.group!.key)?.[0]??null;
     return group.points.reduce((best,p)=>{
-      const distance=Math.abs((isHorizontalBarFamily(this.scene.family)?p.x:p.y)-other),current=Math.abs((isHorizontalBarFamily(this.scene.family)?best.x:best.y)-other);
+      const distance=Math.abs(((this.scene.cartesianOrientation==='horizontal'||isHorizontalBarFamily(this.scene.family))?p.x:p.y)-other),current=Math.abs(((this.scene.cartesianOrientation==='horizontal'||isHorizontalBarFamily(this.scene.family))?best.x:best.y)-other);
       // Supplied bands paint below scalar lines. At the same anchor, touch the
       // visible line rather than the interval's compatible midpoint. Semantic
       // navigation order and shared-tooltip grouping remain source ordered.

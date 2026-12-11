@@ -1,3 +1,4 @@
+import {isSectorGradient} from '../library/sector-fill.js';
 import {pictorialShapeIssue} from './pictorial-options.js';
 import {isNativeFinancialIndicator} from '../library/financial-families.js';
 import {chartCapabilities,isChartFamily,supportsDataLabelLayout,supportsReferenceAxis} from '../library/chart-capabilities.js';
@@ -7,24 +8,36 @@ import {dataIdentities} from './data-identities.js';
 import {identityKey} from '../library/contracts.js';
 import {nativeReferenceBandGroups} from './reference-options.js';
 type Diagnostic=Extract<NativePlanningResult,{status:'invalid'}>['diagnostic'];
-type Rule='stackGroups'|'sourceSeriesIds'|'pictorialShape'|'colorScale'|'colorStops'|'colorClasses'|'contourLevels'|'wordRotations'|'bulletBands'|'boolean'|'number'|'string'|'color'|'fontSize'|'fontWeight'|'markerDiameter'|'markerBorder'|'referenceWidth'|'referenceValue'|'referenceLines'|'referenceBands'|'referenceOpacity'|'points'|'series'|'window'|'numericWindow'|readonly string[]|{readonly [key:string]:Rule};
+type Rule='additionalAxes'|'sectorGradient'|'numericPair'|'stackGroups'|'sourceSeriesIds'|'pictorialShape'|'colorScale'|'colorStops'|'colorClasses'|'contourLevels'|'wordRotations'|'bulletBands'|'boolean'|'number'|'string'|'color'|'fontSize'|'fontWeight'|'markerDiameter'|'markerBorder'|'referenceWidth'|'referenceValue'|'referenceLines'|'referenceBands'|'referenceOpacity'|'points'|'series'|'window'|'numericWindow'|readonly string[]|{readonly [key:string]:Rule};
 const logScale:Rule={type:['log'],base:'number'};
 const textStyle:Rule={align:['left','center','right'],color:'color',fontSize:'fontSize',fontWeight:'fontWeight'};
 const rules:Rule={
   rendering:{active:'boolean'},
   colorAxis:{visible:'boolean',scale:'colorScale'},title:'string',subtitle:'string',format:{unit:'string',secondaryUnit:'string'},
-  axes:{secondaryY:{visible:'boolean',title:'string',titleStyle:textStyle,referenceLines:'referenceLines',referenceBands:'referenceBands'},visible:'boolean',labels:'boolean',ticks:'boolean',grid:'boolean',x:{scale:logScale,visible:'boolean',title:'string',titleStyle:textStyle,referenceLines:'referenceLines',referenceBands:'referenceBands'},y:{scale:logScale,visible:'boolean',title:'string',titleStyle:textStyle,referenceLines:'referenceLines',referenceBands:'referenceBands'}},
+  axes:{additionalY:'additionalAxes',secondaryY:{visible:'boolean',title:'string',titleStyle:textStyle,referenceLines:'referenceLines',referenceBands:'referenceBands'},visible:'boolean',labels:'boolean',ticks:'boolean',grid:'boolean',x:{scale:logScale,visible:'boolean',title:'string',titleStyle:textStyle,referenceLines:'referenceLines',referenceBands:'referenceBands'},y:{scale:logScale,visible:'boolean',title:'string',titleStyle:textStyle,referenceLines:'referenceLines',referenceBands:'referenceBands'}},
   legend:{visible:'boolean',position:['top','bottom','left','right'],interactive:'boolean'},
   tooltip:{mode:['floating','docked','off'],content:['point','shared'],pinnable:'boolean',crosshair:'boolean'},
   animation:{enabled:'boolean',durationMs:'number',revision:'number'},
   interaction:{mode:['explore','tap'],haptics:'boolean',selectionControls:'boolean'},
-  layout:{rowHeight:'number',firstRow:'number',groupBy:['task','resource'],connectors:{routing:['orthogonal','straight'],color:'color',width:'number',dash:['solid','dashed','dotted'],cornerRadius:'number',startMarker:['none','arrow','diamond','circle'],endMarker:['none','arrow','diamond','circle']},style:['solid','needle'],endAngle:'number',tickCount:'number',bandwidth:'number',resolution:'number',normalization:['width','area','count'],coordinates:['cartesian','polar'],innerRadiusRatio:'number',gapRatio:'number',minFontSize:'number',maxFontSize:'number',padding:'number',seed:'number',maxWords:'number',rotations:'wordRotations',shape:'pictorialShape',gap:'number',background:'boolean',tileShape:['hexagon','circle','diamond','square'],levels:'contourLevels',segmentBudget:'number',startAngle:'number',nodeRadius:'number',linkWidth:'number',bands:'bulletBands',pointPadding:'number',grouping:['grouped','overlap'],rowPadding:'number',labelPosition:['alternate','above','below'],labelMaxWidth:'number',orientation:['horizontal','vertical'],nodeWidth:'number',nodePadding:'number',splitSeries:'boolean',columns:'number',minRadiusRatio:'number',radiusScale:['area','radius'],markerRadius:'number',whiskerWidth:'number',capWidth:'number',neckWidth:'number',neckHeight:'number',reversed:'boolean',stacking:['sum','percent'],stackGroups:'stackGroups',stackLabels:'boolean'},
+  layout:{networkIterations:'number',candleWidth:'number',maxCandleWidth:'number',candleWidthBy:['equal','volume'],organizationChildren:['row','hanging'],polarGrid:['polygon','circle'],polarBubbleRadii:'numericPair',centerRatio:'number',holeRatio:'number',centerLabel:'string',centerDetail:'string',bubbleRadii:'numericPair',ringCount:'number',rowHeight:'number',firstRow:'number',groupBy:['task','resource'],connectors:{routing:['orthogonal','straight'],color:'color',width:'number',dash:['solid','dashed','dotted'],cornerRadius:'number',startMarker:['none','arrow','diamond','circle'],endMarker:['none','arrow','diamond','circle']},style:['solid','needle'],endAngle:'number',tickCount:'number',bandwidth:'number',resolution:'number',normalization:['width','area','count'],coordinates:['cartesian','polar'],innerRadiusRatio:'number',gapRatio:'number',minFontSize:'number',maxFontSize:'number',padding:'number',seed:'number',maxWords:'number',rotations:'wordRotations',shape:'pictorialShape',gap:'number',background:'boolean',tileShape:['hexagon','circle','diamond','square'],levels:'contourLevels',segmentBudget:'number',startAngle:'number',nodeRadius:'number',linkWidth:'number',bands:'bulletBands',pointPadding:'number',grouping:['grouped','overlap'],rowPadding:'number',labelPosition:['alternate','above','below'],labelMaxWidth:'number',orientation:['horizontal','vertical'],nodeWidth:'number',nodePadding:'number',splitSeries:'boolean',columns:'number',minRadiusRatio:'number',radiusScale:['area','radius'],markerRadius:'number',whiskerWidth:'number',capWidth:'number',neckWidth:'number',neckHeight:'number',reversed:'boolean',stacking:['sum','percent'],stackGroups:'stackGroups',stackLabels:'boolean'},
   viewport:{axes:['x','y','xy'],pinch:'boolean',pan:'boolean',controls:'boolean',initial:{x:'window',y:'numericWindow'}},
-  appearance:{opacity:'number',waterfall:{positiveColor:'color',negativeColor:'color',totalColor:'color',connectorColor:'color'},locale:['es','en'],theme:['light','dark','system'],title:textStyle,subtitle:textStyle,plotHeight:'number',minPlotWidth:'number',lineWidth:'number',markers:{visible:'boolean',diameter:'markerDiameter',shape:['circle','square','diamond','triangle'],fillColor:'color',borderColor:'color',borderWidth:'markerBorder'},dataLabels:'boolean',dataLabelLayout:['auto','all','truncate'],axisLabelLayout:['auto','all','truncate'],series:'series',points:'points'},
+  appearance:{opacity:'number',waterfall:{positiveColor:'color',negativeColor:'color',totalColor:'color',connectorColor:'color'},locale:['es','en'],theme:['light','dark','system'],title:textStyle,subtitle:textStyle,plotHeight:'number',minPlotWidth:'number',lineWidth:'number',markers:{visible:'boolean',diameter:'markerDiameter',shape:['circle','square','diamond','triangle'],fillColor:'color',borderColor:'color',borderWidth:'markerBorder'},dataLabels:'boolean',xAxisLabelRotation:'number',dataLabelRotation:'number',dataLabelLayout:['auto','all','truncate'],axisLabelLayout:['auto','all','truncate'],series:'series',points:'points'},
 };
 const invalid=(path:string,message='Unsupported chart option.'):Diagnostic=>({code:'INVALID_CONFIG',reason:'INVALID_CHART_OPTION',path,message});
 function validate(value:unknown,rule:Rule,path:string,longSeries=false):Diagnostic|null{
   if(value===undefined)return null;
+  if(rule==='additionalAxes'){
+    if(!Array.isArray(value)||value.length>4)return invalid(path);
+    const ids=new Set<string>();
+    for(const entry of value){
+      const error=validate(entry,{id:'string',title:'string',unit:'string',visible:'boolean'},path);
+      if(error)return error;
+      if(!entry?.id||entry.id.length>64||ids.has(entry.id))return invalid(path);
+      ids.add(entry.id);
+    }
+    return null;
+  }
+  if(rule==='sectorGradient')return isSectorGradient(value)?null:invalid(path,'Use a bounded radial gradient with ordered stops.');
   if(rule==='stackGroups'||rule==='sourceSeriesIds'){
     const limit=rule==='stackGroups'?8:16;
     if(!Array.isArray(value)||value.length<1||value.length>limit)return invalid(path,'Expected a bounded nonempty partition.');
@@ -42,6 +55,11 @@ function validate(value:unknown,rule:Rule,path:string,longSeries=false):Diagnost
     return null;
   }
   if(rule==='pictorialShape'){const issue=pictorialShapeIssue(value);return issue?invalid(path,issue):null;}
+  if(rule==='numericPair'){
+    if(!Array.isArray(value)||value.length!==2)return invalid(path,'Use exactly two finite numbers.');
+    for(const key of ['0','1']){const descriptor=Object.getOwnPropertyDescriptor(value,key);if(!descriptor||descriptor.get||descriptor.set||!Number.isFinite(descriptor.value))return invalid(path+'.'+key);}
+    return null;
+  }
   if(rule==='colorScale'){
     if(!value||typeof value!=='object'||Array.isArray(value))return invalid(path);
     const type=Object.getOwnPropertyDescriptor(value,'type')?.value;
@@ -104,7 +122,7 @@ function validate(value:unknown,rule:Rule,path:string,longSeries=false):Diagnost
     const ids=new Set<string>();
     for(let index=0;index<value.length;index++){
       const descriptor=Object.getOwnPropertyDescriptor(value,String(index));if(!descriptor||descriptor.get||descriptor.set)return invalid(path+'.'+index);
-      const item=descriptor.value,error=validate(item,rule==='points'?{seriesId:'string',pointId:'string',color:'color'}:{id:'string',value:'referenceValue',label:'string',color:'color',width:'referenceWidth',dash:['solid','dash','dot']},path+'.'+index);if(error)return error;
+      const item=descriptor.value,error=validate(item,rule==='points'?{seriesId:'string',pointId:'string',color:'color',flagShape:['square','circle','flag']}:{id:'string',value:'referenceValue',label:'string',color:'color',width:'referenceWidth',dash:['solid','dash','dot']},path+'.'+index);if(error)return error;
       if(!item||typeof item!=='object')return invalid(path+'.'+index);
       if(rule==='points'){
         if(typeof item.seriesId!=='string'||!item.seriesId||item.seriesId.length>128||typeof item.pointId!=='string'||!item.pointId||item.pointId.length>128||typeof item.color!=='string')return invalid(path+'.'+index);
@@ -135,7 +153,7 @@ function validate(value:unknown,rule:Rule,path:string,longSeries=false):Diagnost
     for(let i=0;i<value.length;i++){
       const descriptor=Object.getOwnPropertyDescriptor(value,String(i));
       if(!descriptor||descriptor.get||descriptor.set)return invalid(path+'.'+i);
-      const item=descriptor.value,error=validate(item,{id:'string',color:'string',name:'string'},path+'.'+i,longSeries);if(error)return error;
+      const item=descriptor.value,error=validate(item,{id:'string',color:'string',name:'string',pattern:['diagonal','crosshatch','dots'],fillGradient:'sectorGradient',dash:['solid','dashed','dotted'],marker:['circle','square','diamond','triangle']},path+'.'+i,longSeries);if(error)return error;
       if(!item?.id||item.id.length>128||ids.has(item.id)||typeof item.color!=='string'||!/^#[\da-f]{6}$/i.test(item.color))return invalid(path+'.'+i);
       ids.add(item.id);
     }
@@ -170,6 +188,10 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
     if(options.appearance?.dataLabelLayout!==undefined&&!supportsDataLabelLayout(family))return invalid('options.appearance.dataLabelLayout','This chart uses its own data label layout.');
     if(options.appearance?.axisLabelLayout!==undefined&&chartCapabilities[family].axes!=='cartesian')return invalid('options.appearance.axisLabelLayout','This option applies to Cartesian axes.');
   }
+  if(options.axes&&'additionalY' in options.axes&&options.axes.additionalY){
+    const source=data.type==='mixed'?data.axes.additionalY:undefined;
+    if(options.axes.additionalY.some(axis=>!source?.some(entry=>entry.id===axis.id)))return invalid('options.axes.additionalY','Use an existing mixed value axis ID.');
+  }
   for(const axis of ['x','y'] as const){
     const settings=options.axes?.[axis],scale=settings&&'scale' in settings?settings.scale:undefined;if(scale===undefined)continue;
     if(!['line','scatter','bubble'].includes(family)||scale.type!=='log'||scale.base!==undefined&&scale.base!==10)return invalid('options.axes.'+axis+'.scale','Logarithmic projection supports line, scatter and bubble with base 10 only.');
@@ -177,6 +199,10 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
     if(!coordinate||coordinate.type!=='linear'||coordinate.includeZero===true)return invalid('options.axes.'+axis+'.scale','Use a positive numeric source axis without includeZero. Category/time axes cannot use a logarithmic projection.');
   }
   const circular=family==='pie'||family==='donut'||family==='gauge',layout=options.layout;
+  const stellarLayoutKeys=['centerRatio','holeRatio','centerLabel','centerDetail','bubbleRadii','ringCount'];
+  if(layout&&Reflect.ownKeys(layout).some(key=>typeof key==='string'&&(family==='stellar'?!stellarLayoutKeys.includes(key):stellarLayoutKeys.includes(key))))return invalid('options.layout','Use only the layout options for this chart family.');
+  if(family==='stellar'&&options.axes&&Reflect.ownKeys(options.axes).some(key=>key!=='grid'&&key!=='y'))return invalid('options.axes','Stellar supports radial grid and distance labels.');
+  if(family==='stellar'&&options.axes?.y&&Reflect.ownKeys(options.axes.y).some(key=>key!=='visible'))return invalid('options.axes.y','Use visible to control radial distance labels.');
   if(layout&&circular){
     const allowed=family==='gauge'?['startAngle','endAngle','style','tickCount']:['startAngle','endAngle'];
     if(Reflect.ownKeys(layout).some(key=>typeof key!=='string'||!allowed.includes(key)))return invalid('options.layout','This circular chart supports only its arc and dial options.');
@@ -227,7 +253,7 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
   }
   if(family==='heatmap'){if(options.axes?.grid!==undefined)return invalid('options.axes.grid','Matrix separation uses layout.gapRatio.');if(options.legend!==undefined)return invalid('options.legend','Use the quantitative colorAxis; matrix cells are not visibility series.');if(options.tooltip?.crosshair!==undefined)return invalid('options.tooltip.crosshair');if(options.appearance?.series!==undefined)return invalid('options.appearance.series','Use colorAxis.scale.');if(options.axes?.x?.referenceLines!==undefined||options.axes?.y?.referenceLines!==undefined)return invalid('options.axes','Reference lines are not supported on this category matrix.');}
   if(family==='tilemap'&&options.tooltip?.crosshair!==undefined)return invalid('options.tooltip.crosshair','Tilemaps have no numeric crosshair.');
-  if(options.colorAxis&&family!=='tilemap'&&family!=='heatmap')return invalid('options.colorAxis','Color axes apply to tilemaps.');
+  if(options.colorAxis&&!['tilemap','heatmap','stellar'].includes(family))return invalid('options.colorAxis','Color axes apply to tilemaps, heatmaps and Stellar.');
   if(options.appearance?.opacity!==undefined&&(!['heatmap','tilemap'].includes(family)||options.appearance.opacity<0||options.appearance.opacity>1))return invalid('options.appearance.opacity','Use opacity from zero to one on tilemaps.');
   if(family==='tilemap'&&(options.appearance?.series!==undefined||options.appearance?.dataLabels!==undefined))return invalid('options.appearance','Tilemap cell colors come from colorAxis.scale; inline data labels are unsupported.');
   if(options.appearance?.waterfall&&family!=='waterfall')return invalid('options.appearance.waterfall');
@@ -248,10 +274,34 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
   if(family==='sankey'&&options.viewport?.axes!==undefined&&options.viewport.axes!=='xy')return invalid('options.viewport.axes','Sankey uses normalized XY layout zoom.');
   if(family==='packedbubble'&&options.viewport?.axes!==undefined&&options.viewport.axes!=='xy')return invalid('options.viewport.axes','Packed bubbles require equal-scale XY zoom.');
   if(family==='contour'&&(!options.layout||!('levels' in options.layout)||options.layout.levels===undefined))return invalid('options.layout.levels','Provide isoline threshold IDs and values.');
-  if(options.layout&&!circular&&!['flame','violin','dendrogram','parallel','windrose','radialbar','heatmap','venn','wordcloud','pictorial','tilemap','contour','dependencywheel','arcdiagram','chord','bullet','variwide','xrange','timeline','gantt','sankey','treegraph','organization','packedbubble','variablepie','item','lollipop','dumbbell','boxplot','errorbar','funnel','pyramid','column','area','areaspline'].includes(family))return invalid('options.layout','Stacking applies to area, area spline, column and horizontal bar charts.');
+  for(const key of ['xAxisLabelRotation','dataLabelRotation'] as const){
+    const angle=options.appearance?.[key];
+    if(angle!==undefined&&(family!=='column'||Math.abs(angle)>90))return invalid('options.appearance.'+key,'Use an angle between -90 and 90 degrees on columns.');
+  }
+  if(options.appearance?.series?.some(item=>(item.pattern!==undefined||item.fillGradient!==undefined)&&(!['pie','donut'].includes(family)||item.pattern!==undefined&&item.fillGradient!==undefined)))return invalid('options.appearance.series','Use one fill effect per sector.');
+  if(options.appearance?.series?.some(item=>item.dash!==undefined||item.marker!==undefined)&&!['line','area','areaspline','spline','mixed'].includes(family))return invalid('options.appearance.series','Series dashes and markers require a line or area layer.');
+  if(options.layout&&!circular&&!['radar','stellar','flame','violin','dendrogram','parallel','windrose','radialbar','heatmap','venn','wordcloud','pictorial','tilemap','contour','dependencywheel','arcdiagram','chord','bullet','variwide','xrange','timeline','gantt','sankey','treegraph','organization','networkgraph','candlestick','hollowcandlestick','heikinashi','packedbubble','variablepie','item','lollipop','dumbbell','boxplot','errorbar','funnel','pyramid','column','line','spline','area','areaspline','arearange','areasplinerange','columnrange','mixed'].includes(family))return invalid('options.layout','Stacking applies to area, area spline, column and horizontal bar charts.');
   if(family==='wordcloud'&&(options.tooltip?.crosshair!==undefined||options.appearance?.dataLabels!==undefined))return invalid('options','Words are their own labels and do not use a numeric crosshair.');
   if(options.axes&&family!=='parallel'&&family!=='dendrogram'&&Reflect.ownKeys(options.axes).some(k=>['visible','labels','ticks'].includes(String(k))))return invalid('options.axes','Independent-axis display flags apply only to parallel coordinates.');
-  if((family==='treegraph'||family==='organization')&&options.layout&&Reflect.ownKeys(options.layout).some(key=>key!=='orientation'))return invalid('options.layout','Tree and organization layouts accept orientation only.');
+  if((family==='treegraph'||family==='organization')&&options.layout&&Reflect.ownKeys(options.layout).some(key=>key!=='orientation'&&(family!=='organization'||key!=='organizationChildren')))return invalid('options.layout','Use the hierarchy settings for this chart.');
+  if(options.layout){
+    const layoutDescriptors=Object.getOwnPropertyDescriptors(options.layout);
+    const iterations=layoutDescriptors['networkIterations']?.value;
+    if(iterations!==undefined&&(family!=='networkgraph'||!Number.isInteger(iterations)||iterations<0||iterations>160))
+      return invalid('options.layout.networkIterations','Use an integer between 0 and 160 on a network graph.');
+    if(family==='networkgraph'&&Object.keys(layoutDescriptors).some(key=>key!=='networkIterations'))
+      return invalid('options.layout','Use the network layout settings for this chart.');
+    const candleKeys=['candleWidth','maxCandleWidth','candleWidthBy'];
+    const candles=['candlestick','hollowcandlestick','heikinashi'].includes(family);
+    if(candles&&Object.keys(layoutDescriptors).some(key=>!candleKeys.includes(key))||
+      !candles&&candleKeys.some(key=>layoutDescriptors[key]!==undefined))
+      return invalid('options.layout','Use candle layout settings only on candlestick charts.');
+    for(const key of candleKeys.slice(0,2)){
+      const width=layoutDescriptors[key]?.value;
+      if(width!==undefined&&(width<=0||width>1600))return invalid('options.layout.'+key,'Use a positive width up to 1600.');
+    }
+  }
+  if(family!=='organization'&&options.layout&&'organizationChildren' in options.layout)return invalid('options.layout.organizationChildren');
   if(family==='dendrogram'){if(options.axes&&Reflect.ownKeys(options.axes).some(k=>k!=='visible'))return invalid('options.axes','Dendrogram exposes axes.visible only.');if(options.format)return invalid('options.format','Use the source distance unit, or explicitly computed topology levels.');if(options.layout&&Reflect.ownKeys(options.layout).some(k=>k!=='orientation'))return invalid('options.layout','Dendrogram exposes orientation only.');}
   if(family==='flame'||family==='violin'){if(options.format)return invalid('options.format','Measurement units belong to source axes.');if(family==='violin'&&(options.axes?.x?.referenceLines!==undefined||options.axes?.y?.referenceLines!==undefined))return invalid('options.axes','Violin does not expose reference lines.');if(family==='flame'&&options.axes?.y?.referenceLines!==undefined)return invalid('options.axes.y.referenceLines','Flame supports X references only.');}
   if(family==='parallel'&&options.axes&&Reflect.ownKeys(options.axes).some(k=>!['visible','labels','ticks'].includes(String(k))))return invalid('options.axes','Parallel coordinates use per-dimension source axes.');
@@ -272,7 +322,9 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
     if((family==='windrose'||family==='radialbar')&&Reflect.ownKeys(options.layout).some(key=>!['gapRatio',family==='windrose'?'stacking':'innerRadiusRatio'].includes(String(key))))return invalid('options.layout','Only the typed circular band options apply.');
     if('innerRadiusRatio' in options.layout&&options.layout.innerRadiusRatio!==undefined&&(family!=='radialbar'||options.layout.innerRadiusRatio<0||options.layout.innerRadiusRatio>.8))return invalid('options.layout.innerRadiusRatio');
     if(family==='heatmap'&&Reflect.ownKeys(options.layout).some(key=>key!=='gapRatio'))return invalid('options.layout','Heatmap supports gapRatio only.');
-    if('gapRatio' in options.layout&&options.layout.gapRatio!==undefined&&(!['violin','heatmap','windrose','radialbar'].includes(family)||options.layout.gapRatio<0||options.layout.gapRatio>(family==='violin'?.8:.5)))return invalid('options.layout.gapRatio');
+    if(family==='radar'&&Object.keys(options.layout).some(key=>!['polarGrid','gapRatio','polarBubbleRadii'].includes(key)))return invalid('options.layout','Use the radar rings, angular spacing and bubble size settings.');
+    if(family!=='radar'&&('polarGrid' in options.layout||'polarBubbleRadii' in options.layout))return invalid('options.layout','These settings apply to radar.');
+    if('gapRatio' in options.layout&&options.layout.gapRatio!==undefined&&(!['radar','violin','heatmap','windrose','radialbar'].includes(family)||options.layout.gapRatio<0||options.layout.gapRatio>(family==='radar'?.9:family==='violin'?.8:.5)))return invalid('options.layout.gapRatio');
     if(family==='venn'&&Reflect.ownKeys(options.layout).some(key=>key!=='padding'))return invalid('options.layout','Venn supports padding only; it does not stack or use axes.');
     if(family==='venn'&&'padding' in options.layout&&options.layout.padding!==undefined&&(options.layout.padding<0||options.layout.padding>64))return invalid('options.layout.padding','Use spacing from0 to64 logical points.');
     const wordKeys=['minFontSize','maxFontSize','padding','seed','maxWords','rotations'];
@@ -308,7 +360,7 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
     if('labelPosition' in options.layout&&options.layout.labelPosition!==undefined&&family!=='timeline')return invalid('options.layout.labelPosition');
     if('labelMaxWidth' in options.layout&&options.layout.labelMaxWidth!==undefined&&(family!=='timeline'||options.layout.labelMaxWidth<24||options.layout.labelMaxWidth>240))return invalid('options.layout.labelMaxWidth');
     const shape=family==='funnel'||family==='pyramid',glyph=family==='variablepie'||family==='item'||family==='boxplot'||family==='errorbar'||family==='lollipop'||family==='dumbbell';
-    if('orientation' in options.layout&&options.layout.orientation!==undefined&&!['dendrogram','sankey','bullet','treegraph','organization','gantt'].includes(family))return invalid('options.layout.orientation');
+    if('orientation' in options.layout&&options.layout.orientation!==undefined&&!['dendrogram','sankey','bullet','treegraph','organization','gantt','line','spline','area','areaspline','arearange','areasplinerange','columnrange','mixed'].includes(family))return invalid('options.layout.orientation');
     if('nodeWidth' in options.layout&&options.layout.nodeWidth!==undefined&&(!['sankey','dependencywheel','chord'].includes(family)||options.layout.nodeWidth<2||options.layout.nodeWidth>64))return invalid('options.layout.nodeWidth');
     if('nodePadding' in options.layout&&options.layout.nodePadding!==undefined&&(!['sankey','dependencywheel','chord'].includes(family)||options.layout.nodePadding<0||options.layout.nodePadding>(ring?20:64)))return invalid('options.layout.nodePadding');
     if('splitSeries' in options.layout&&options.layout.splitSeries!==undefined&&family!=='packedbubble')return invalid('options.layout.splitSeries');
@@ -342,7 +394,8 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
   const points=options.appearance?.points;
   if(points!==undefined){
     if(family==='pareto')return invalid('options.appearance.points','Use series colours for the generated Pareto layers.');
-    if(!['waterfall','line','area','areaspline','spline','mixed','scatter','column','bubble'].includes(family))return invalid('options.appearance.points','Point colors require a cartesian chart. Use appearance.series for slices or a gauge reading.');
+    if(points.some(point=>Object.hasOwn(point,'flagShape'))&&family!=='flags')return invalid('options.appearance.points','Flag shape applies to financial events.');
+    if(!['flags','waterfall','line','area','areaspline','spline','mixed','scatter','column','bubble'].includes(family))return invalid('options.appearance.points','Point colors require a cartesian chart. Use appearance.series for slices or a gauge reading.');
     const identities=dataIdentities(data);for(let index=0;index<points.length;index++){const point=points[index]!;if(!identities?.series.get(point.seriesId)?.has(point.pointId))return invalid('options.appearance.points.'+index,'Unknown seriesId/pointId.');}
   }
   if(['histogram','bellcurve','pareto','radar','polar','windrose'].includes(family)&&(options.axes?.x?.referenceLines!==undefined||options.axes?.y?.referenceLines!==undefined))return invalid('options.axes','Radial reference lines are not supported.');

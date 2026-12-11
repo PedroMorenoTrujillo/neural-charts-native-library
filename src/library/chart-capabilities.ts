@@ -20,7 +20,7 @@ export const chartCapabilities=Object.freeze({
  lollipop:measured,dumbbell:measured,columnpyramid:measured,scatter:measured,bubble:measured,polygon:measured,
  histogram:statistics,bellcurve:statistics,pareto:Object.freeze({...cartesian,viewport:'x'} as const),
  pie:plain,donut:plain,gauge:plain,variablepie:shaped,item:shaped,treemap:shaped,sunburst:shaped,funnel:shaped,pyramid:shaped,
- sankey:uniform,treegraph:graph,organization:graph,networkgraph:graph,packedbubble:uniform,radar:radial,polar:radial,windrose:radial,radialbar:shaped,
+ sankey:uniform,treegraph:graph,organization:graph,networkgraph:graph,packedbubble:uniform,stellar:radial,radar:radial,polar:radial,windrose:radial,radialbar:shaped,
 } as const satisfies Readonly<Record<ChartFamily,ChartCapabilities>>);
 export function isHorizontalBarFamily(family: ChartFamily): family is 'bar'|'vbp' {return family==='bar'||family==='vbp';}
 export function isChartFamily(value:unknown):value is ChartFamily{return typeof value==='string'&&Object.hasOwn(chartCapabilities,value);}
