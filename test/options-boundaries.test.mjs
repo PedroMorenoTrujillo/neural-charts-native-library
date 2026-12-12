@@ -178,6 +178,14 @@ test('Layout controls retain valid endpoints and reject overflows on the represe
   ]) rejects({ type }, { layout }, path);
 });
 
+test('Orientation-only layouts reject stacking without blocking horizontal charts', () => {
+  for (const type of ['line', 'spline', 'arearange', 'areasplinerange', 'columnrange', 'mixed']) {
+    const data = { type };
+    assert.equal(optionsDiagnostic(data, { layout: { orientation: 'horizontal' } }), null, type);
+    rejects(data, { layout: { orientation: 'horizontal', stacking: 'sum' } }, 'layout');
+  }
+});
+
 test('Reference and series styling are scoped to compatible source axes and identities', () => {
   const mixed = { type: 'mixed', axes: { ...line.axes, secondaryY: { type: 'linear' } } };
   rejects(line, { format: { secondaryUnit: 'L' } }, 'axes.secondaryY');
