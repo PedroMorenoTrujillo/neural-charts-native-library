@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.24
+
+- Align with Charts Core 0.3.0 and add optional 3D rendering for supported native charts.
+- Support camera controls, selection of projected data and depth values in point tooltips.
+
 ## 0.1.0-beta.22 - 2026-12-09
 
 - Keep the tooltip visible when touching and holding a chart point, and commit the selection on release.

@@ -1,3 +1,4 @@
+import {supportsSpatialMode} from '@neural-charts/core/plan';
 import {isSectorGradient} from '../library/sector-fill.js';
 import {pictorialShapeIssue} from './pictorial-options.js';
 import {isNativeFinancialIndicator} from '../library/financial-families.js';
@@ -12,6 +13,7 @@ type Rule='additionalAxes'|'sectorGradient'|'numericPair'|'stackGroups'|'sourceS
 const logScale:Rule={type:['log'],base:'number'};
 const textStyle:Rule={align:['left','center','right'],color:'color',fontSize:'fontSize',fontWeight:'fontWeight'};
 const rules:Rule={
+  space:{mode:['volume','surface','wireframe','matrix'],camera:{tilt:'number',rotation:'number',zoom:'number',projection:['orthographic','perspective'],distance:'number'},depth:'number',thickness:'number',arrangement:['side-by-side','depth'],columnShape:['prism','cylinder'],frame:'boolean',zAxis:{title:'string',domain:'numericPair',reversed:'boolean',visible:'boolean'}},
   rendering:{active:'boolean'},
   colorAxis:{visible:'boolean',scale:'colorScale'},title:'string',subtitle:'string',format:{unit:'string',secondaryUnit:'string'},
   axes:{additionalY:'additionalAxes',secondaryY:{visible:'boolean',title:'string',titleStyle:textStyle,referenceLines:'referenceLines',referenceBands:'referenceBands'},visible:'boolean',labels:'boolean',ticks:'boolean',grid:'boolean',x:{scale:logScale,visible:'boolean',title:'string',titleStyle:textStyle,referenceLines:'referenceLines',referenceBands:'referenceBands'},y:{scale:logScale,visible:'boolean',title:'string',titleStyle:textStyle,referenceLines:'referenceLines',referenceBands:'referenceBands'}},
@@ -184,6 +186,14 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
   const error=validate(rawOptions,rules,'options',family==='pictorial'||family==='venn');if(error)return error;
   if(!rawOptions||typeof rawOptions!=='object')return invalid('options');
   const options=rawOptions as NativeChartOptions;
+  const space=options.space;
+  if(space){
+    if(!isChartFamily(family)||family==='columnpyramid'||!supportsSpatialMode(family,space.mode))return invalid('options.space.mode','Choose a spatial mode supported by this chart.');
+    if(options.viewport||options.tooltip?.content==='shared'||options.tooltip?.crosshair)return invalid('options.space','Use individual tooltips and camera controls for spatial charts.');
+    if((space.depth!==undefined&&(space.depth<=0||space.depth>1))||(space.thickness!==undefined&&(space.thickness<=0||space.thickness>1)))return invalid('options.space','Use depth and thickness fractions greater than zero and up to one.');
+    if(space.camera?.zoom!==undefined&&(space.camera.zoom<.6||space.camera.zoom>3))return invalid('options.space.camera.zoom','Use a camera zoom from 0.6 to 3.');
+    if(space.zAxis?.domain&&space.zAxis.domain[0]>space.zAxis.domain[1])return invalid('options.space.zAxis.domain','Use an ascending depth domain.');
+  }
   if(isChartFamily(family)){
     if(options.appearance?.dataLabelLayout!==undefined&&!supportsDataLabelLayout(family))return invalid('options.appearance.dataLabelLayout','This chart uses its own data label layout.');
     if(options.appearance?.axisLabelLayout!==undefined&&chartCapabilities[family].axes!=='cartesian')return invalid('options.appearance.axisLabelLayout','This option applies to Cartesian axes.');

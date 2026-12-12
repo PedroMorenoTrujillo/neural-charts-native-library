@@ -12,6 +12,12 @@ The [interactive catalog](https://charts-native.neuralui.org/docs/catalog) inclu
 
 For mixed charts, declare independent scales in `data.axes.additionalY` and give each series its scale ID. The meteogram uses wind barbs on a separate scale. Use `editNativeNetworkNode` to pin or release a network node and `transferNativePackedBubble` to move a point between series while retaining its ID and original measurement.
 
+### 3D charts
+
+For supported chart types, set `options.space` to project the same source data in three dimensions. Choose a volume for supported columns, areas, sectors, funnels or point charts, a surface or wireframe for contours, or a matrix for heatmaps. Set `space.camera` for the viewing angle. Touch selection and the optional Previous/Next buttons read the original values.
+
+See the [3D guide and interactive demos](https://charts-native.neuralui.org/docs/interaction?section=spatial-charts) for supported modes and examples suitable for smaller screens.
+
 ## Get started
 
 Start with Angular 22.2 or later in the 22.x series, Angular Native 0.33.x, Expo SDK 58 (58.0.16 or later within 58.0.x, or 58.1.x), React Native 0.88.x and `react-native-svg` 15.15.4. Keep your Angular Native packages on the same release. This host can also install Neural Native 0.1.0-beta.17. For Angular Native 0.32.x, use Charts Native 0.1.0-beta.17. For Angular Native 0.31.x, use Charts Native 0.1.0-beta.16. For Angular Native 0.30.x, use Charts Native 0.1.0-beta.15. For Angular Native 0.29.x, use Charts Native 0.1.0-beta.14. For Angular Native 0.27.0, use Charts Native 0.1.0-beta.13. Expo Go for SDK 58 ships with SVG 15.16.0, so build your app with SVG 15.15.4. Use the Angular Native Metro preset and a `GestureRoot`. Follow the [installation guide](https://charts-native.neuralui.org/docs/installation).

@@ -137,6 +137,7 @@ export type Observation = Readonly<{
   readonly vector?:Readonly<{dx:number;dy:number}>;
   readonly wind?:Readonly<{direction:number|null}>;
   readonly yValue?:number;
+  readonly zValue?:number;
   readonly node?:Readonly<{incoming:number;outgoing:number}&({depth:number;directed?:true}|{directed:false;depth?:never})>;
   readonly stem?:Readonly<{x:number;startY:number;endY:number}>;
   readonly minimumValue?:number;readonly q1Value?:number;readonly medianValue?:number;readonly q3Value?:number;readonly maximumValue?:number;
@@ -196,6 +197,7 @@ export interface NativeEventSummary {
   readonly visible:boolean;readonly missing:boolean;
 }
 export interface NativeScene extends ComparisonFields {
+  readonly space?:import('@neural-charts/core/plan').PlanSpaceFrame;
   readonly cartesianOrientation?:'horizontal';
   readonly stellar?:import('./stellar-scene.js').NativeStellarGeometry;
   readonly circular?:NativeCircularFrame;
