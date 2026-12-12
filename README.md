@@ -16,7 +16,7 @@ For mixed charts, declare independent scales in `data.axes.additionalY` and give
 
 For supported chart types, set `options.space` to project the same source data in three dimensions. Choose a volume for supported columns, areas, sectors, funnels or point charts, a surface or wireframe for contours, or a matrix for heatmaps. Set `space.camera` for the viewing angle. Touch selection and the optional Previous/Next buttons read the original values.
 
-See the [3D guide and interactive demos](https://charts-native.neuralui.org/docs/interaction#spatial-charts) for supported modes and examples suitable for smaller screens.
+See the [3D guide and interactive demos](https://charts-native.neuralui.org/docs/interaction?section=spatial-charts) for supported modes and examples suitable for smaller screens.
 
 ## Get started
 
