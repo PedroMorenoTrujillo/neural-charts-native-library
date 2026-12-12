@@ -10,6 +10,7 @@ import type {PlanCompoundPolygonHit} from '@neural-charts/core/plan';
 import {TilemapHitIndex} from './tilemap-hit.js';
 import {RelationshipHitIndex} from './relationship-hit-index.js';
 import {polygonObservation,sankeyObservation} from './polygon-hit.js';
+import {pickSpatialId} from './spatial-scene.js';
 import { identityKey, type DatumId, type FrameClock, type HapticPort, type InteractionSnapshot, type NativeBar, type NativeScene, type Observation,type SharedSelection } from './contracts.js';
 import { ownScene,sceneInteractionKey } from './scene.js';
 import {TileIndex} from './tile-index.js';
@@ -60,9 +61,9 @@ export class NativeChartSession {
     this.currentScene = ownScene(scene);
     this.pictorial=scene.family==='pictorial'?new PictorialHitIndex(this.scene.observations.map(point=>({point,...(point.hit?.type==='compoundPolygon'?{hit:point.hit}:{})})),scene.width,scene.height):null;
     this.tilemap=scene.family==='tilemap'||scene.family==='wordcloud'?new TilemapHitIndex(this.scene.observations,scene.width,scene.height):null;
-    this.heatmap=this.scene.heatmap?new HeatmapHitIndex(this.scene.heatmap.layout.rows,this.scene.heatmap.layout.columns,this.scene.heatmap.data,this.scene.observations,scene.width,scene.height):null;
+    this.heatmap=this.scene.heatmap&&!scene.space?new HeatmapHitIndex(this.scene.heatmap.layout.rows,this.scene.heatmap.layout.columns,this.scene.heatmap.data,this.scene.observations,scene.width,scene.height):null;
     this.venn=scene.venn?new VennHitIndex(this.scene.venn!.layout.circles,this.scene.observations.filter(point=>point.venn?.geometry==='placed').map(point=>({mask:point.venn!.mask,point})),scene.width,scene.height):null;
-    this.contours=scene.family==='contour'?new ContourHitIndex(this.currentScene):null;
+    this.contours=scene.family==='contour'&&!scene.space?new ContourHitIndex(this.currentScene):null;
     this.temporal=['regression','flame','violin','bullet','variwide','xrange','timeline','gantt','flags'].includes(scene.family)?new TemporalHitIndex(this.currentScene,scene.family==='bullet'||scene.family==='variwide'):null;
     if(scene.family==='lollipop'||scene.family==='dumbbell'){
       for(const series of this.scene.series)for(const circle of series.circles??[]){
@@ -246,6 +247,7 @@ export class NativeChartSession {
   private flush(): void { const p = this.pending; this.pending = null; if (p && !this.destroyed) this.setActive(this.nearest(p.x, p.y,true)); }
   private nearest(x: number, y: number,continuous=false): Observation | null {
     if(x<0||y<0||x>this.scene.width||y>this.scene.height)return null;
+    if(this.scene.space){const id=pickSpatialId(this.scene.space,x,y,this.touchTolerance);return id?this.point(id):continuous?this.active:null;}
     if(this.pictorial){const hit=this.pictorial.pick(x,y);return hit?this.point(hit.point.id):null;}
     if(this.heatmap){const hit=this.heatmap.pick(x,y);return hit.type==='known'?this.point(hit.point.id):continuous&&hit.type==='gap'?this.active:null;}
     if(this.venn){const point=this.venn.pick(x,y);return point?this.point(point.id):continuous?this.active:null;}

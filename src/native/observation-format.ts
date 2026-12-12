@@ -72,6 +72,7 @@ function financialDetails(point:Observation['financial'],format:(value:number)=>
 /** Directional source values are distinct from projected glyph coordinates. */
 export function directionalDetails(point:Observation,format:(value:number)=>string,locale:'en'|'es',unit='',family:ChartFamily='line',regression?:import('../library/contracts.js').NativeRegressionLayout):readonly string[]{
   return [
+    ...(point.zValue===undefined?[]:['Z: '+format(point.zValue)]),
     ...regressionDetails(point,regression,format,locale),
     ...financialDetails(point.financial,format,locale,family),
     ...(point.stellar?.type==='slice'?[(locale==='es'?'Proporción: ':'Share: ')+format(point.stellar.share*100)+'%']:[]),

@@ -250,7 +250,10 @@ export interface NativeAppearanceOptions<F extends ChartFamily=ChartFamily> {
   readonly points?:F extends 'flags'?readonly import('../library/contracts.js').NativeFlagAppearance[]:F extends 'waterfall'|'line'|'area'|'areaspline'|'spline'|'mixed'|'scatter'|'column'|'bar'|'bubble'?readonly NativePointAppearance[]:never;
 }
 export interface NativeRenderingOptions {readonly active?:boolean;}
+export type {PlanSpaceOptions,PlanSpaceCamera} from '@neural-charts/core/plan';
 export interface NativeChartOptionGroups<F extends ChartFamily=ChartFamily> {
+  /** Optional Core projection in place of the two-dimensional plot. */
+  readonly space?:F extends 'contour'?import('@neural-charts/core/plan').PlanSpaceOptions&{readonly mode:'surface'|'wireframe'}:F extends 'heatmap'?import('@neural-charts/core/plan').PlanSpaceOptions&{readonly mode:'matrix'}:F extends 'column'|'bar'|'columnrange'|'columnpyramid'|'histogram'|'waterfall'|'area'|'areaspline'|'arearange'|'areasplinerange'|'pie'|'donut'|'variablepie'|'funnel'|'pyramid'|'scatter'|'bubble'?import('@neural-charts/core/plan').PlanSpaceOptions&{readonly mode?:'volume'}:never;
   /** Set false while a mounted host screen is hidden. No input data is discarded. */
   readonly rendering?:NativeRenderingOptions;
   readonly title?:string;

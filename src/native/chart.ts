@@ -134,7 +134,7 @@ import { CHART_INPUT_BRIDGE } from './input-bridge.ts';
           @if(activeTilemapCircle();as outline){<ng-icon class="geometry" testID="chart-active-tile" [svg]="outline" pointerEvents="none"/>}
           @if(activeSectorDrawing();as outline){<ng-icon class="geometry" testID="chart-active-sector" [svg]="outline" pointerEvents="none"/>}
           @if(activeItemDrawing();as outline){<ng-icon class="geometry" testID="chart-active-item" [svg]="outline" pointerEvents="none"/>}
-          @if((cartesian()&&scene().family!=='pictorial'&&scene().family!=='heatmap')||scene().family==='dendrogram'||scene().family==='parallel'||scene().family==='radar'||scene().family==='polar'||point.stellar?.type==='bubble'||point.relationship?.type==='link'){@for(active of activeMarkerPoints();track active.id.seriesId){<view class="active-marker" testID="chart-active-marker" [style.left]="mapX(active.x)" [style.backgroundColor]="(scene().family==='line'||scene().family==='area'||scene().family==='areaspline'||scene().family==='spline'||scene().family==='mixed')?'transparent':dark()?'#17263A':'#FFFFFF'"
+          @if(scene().space||(cartesian()&&scene().family!=='pictorial'&&scene().family!=='heatmap')||scene().family==='dendrogram'||scene().family==='parallel'||scene().family==='radar'||scene().family==='polar'||point.stellar?.type==='bubble'||point.relationship?.type==='link'){@for(active of activeMarkerPoints();track active.id.seriesId){<view class="active-marker" testID="chart-active-marker" [style.left]="mapX(active.x)" [style.backgroundColor]="(scene().family==='line'||scene().family==='area'||scene().family==='areaspline'||scene().family==='spline'||scene().family==='mixed')?'transparent':dark()?'#17263A':'#FFFFFF'"
             [style.top]="mapY(active.y)" [style.borderWidth]="(scene().family==='line'||scene().family==='area'||scene().family==='areaspline'||scene().family==='spline'||scene().family==='mixed')?0:3" [style.borderColor]="active.color" pointerEvents="none">@if((scene().family==='line'||scene().family==='area'||scene().family==='areaspline'||scene().family==='spline'||scene().family==='mixed')){<ng-icon class="geometry" [svg]="activeMarkerSymbols().get(active.id.seriesId)!"/>}</view>}}
           @if(tooltipMode()==='floating' && !dockTooltip() && !pinned()){
             <ng-template #floatingContent><nc-native-tooltip [family]="scene().family" [point]="point" [shared]="state().shared" [detailRows]="tooltipDetails()" [compactHeight]="tooltipHeight()" [unit]="scene().unit" [secondaryUnit]="scene().secondaryUnit??''" [xTitle]="xAxisTitle()" [locale]="locale()" [dark]="dark()" /></ng-template>
@@ -158,6 +158,7 @@ import { CHART_INPUT_BRIDGE } from './input-bridge.ts';
             @if(center.detail){<text [numberOfLines]="1" [style.textAlign]="'center'" [style.fontSize]="10" [style.color]="muted()">{{center.detail}}</text>}
           </view>
         }
+        @for(label of spatialLabels();track label.id){<text class="polar-axis-label" [style.color]="muted()" [style.left]="label.left" [style.top]="label.top" [style.width]="label.width" [numberOfLines]="1" [accessible]="false" pointerEvents="none">{{label.text}}</text>}
         @for(label of polarLabels();track label.id){<text class="polar-axis-label" [style.color]="ink()" [style.left]="label.left" [style.top]="label.top" [style.width]="label.width" [numberOfLines]="1" [accessible]="false" pointerEvents="none">{{label.text}}</text>}
         @for(label of radialLabels();track label.id){
           <text class="radial-label" [numberOfLines]="dataLabelLayout()==='auto'?undefined:1" [style.width]="label.width" [style.marginLeft]="label.width===undefined?undefined:-label.width/2" [ncLabelHalo]="label.ink" [style.color]="label.ink" [style.left]="mapX(label.x)" [style.top]="mapY(label.y)" [accessible]="false" pointerEvents="none">{{label.text}}</text>
@@ -408,6 +409,20 @@ export class NativeChart {
     return formatter?items.map(item=>({...item,name:formatter({...item,text:item.name})??item.name})):items;
   });
   protected readonly activePoints=computed(()=>this.state().shared?.points??(this.state().active?[this.state().active!]:[]));
+  protected readonly spatialLabels=computed(()=>{
+    const space=this.scene().space;if(!space)return [];
+    const view=this.viewport()??{width:this.scene().width,height:this.boundedHeight()},limit=view.width<360?3:5,width=Math.min(64,view.width/5),positions:{left:number;top:number}[]=[];
+    return (['x','y','z'] as const).flatMap(axis=>{
+      if(axis==='x'&&!this.showXAxis()||axis==='y'&&!this.showYAxis())return [];
+      const ticks=space.labels.filter(label=>label.axis===axis),step=Math.max(1,Math.ceil(ticks.length/limit));
+      return ticks.flatMap((label,index)=>{
+        if(index%step)return [];
+        const left=Math.max(0,Math.min(view.width-width,this.mapX(label.x)-(axis==='y'?width:width/2))),top=Math.max(0,Math.min(view.height-15,this.mapY(label.y)));
+        if(positions.some(position=>Math.abs(position.left-left)<width*.8&&Math.abs(position.top-top)<14))return [];
+        positions.push({left,top});return [{id:axis+index,left,top,width,text:label.label}];
+      });
+    });
+  });
   protected readonly activeMarkerPoints=computed(()=>this.ownedScene().mixedRanges?this.activePoints().filter(point=>point.lowValue===undefined):this.activePoints());
   private readonly geometryScene=computed(()=>this.ownedScene(),{equal:(a,b)=>sceneInteractionKey(a)===sceneInteractionKey(b)});
   private readonly gridScene=computed(()=>this.ownedScene(),{equal:(a,b)=>sceneInteractionKey(a)===sceneInteractionKey(b)&&(a.referenceBands?.length??0)===(b.referenceBands?.length??0)&&(a.referenceBands??[]).every((band,index)=>band.id===b.referenceBands?.[index]?.id&&band.color===b.referenceBands[index]!.color&&band.opacity===b.referenceBands[index]!.opacity)});
@@ -426,7 +441,7 @@ export class NativeChart {
   });
   protected readonly referenceDrawing=computed(()=>this.renderActive()?sceneSvg(this.paintScene(),this.dark()?'#35465E':'#DFE5ED',this.viewport(),false,{layer:'references',surfaceColor:this.dark()?'#101C2C':'#FFFFFF'}):'');
   protected readonly referenceLabels=computed(()=>nativeReferenceLabels(this.ownedScene(),this.viewport()??{width:this.scene().width,height:this.boundedHeight()},this.accessibility.fontScale(),{x:this.scrollX(),width:this.tooltipViewport().width},this.dark()?'#E7EEF9':'#17212B',this.dark()?'#101C2C':'#FFFFFF'));
-  protected readonly cartesian=computed(()=>chartCapabilities[this.scene().family]?.axes==='cartesian');
+  protected readonly cartesian=computed(()=>!this.scene().space&&chartCapabilities[this.scene().family]?.axes==='cartesian');
   protected readonly hasAxes=computed(()=>this.cartesian()||!!this.ownedScene().polarGrid);
   protected readonly dendrogramAxisLabels=computed(()=>this.showDendrogramAxis()?dendrogramLabels(this.ownedScene(),this.viewport()??{width:this.scene().width,height:this.boundedHeight()},this.accessibility.fontScale()):[]);
   protected readonly parallelAxisLabels=computed(()=>parallelLabels(this.ownedScene(),this.viewport()??{width:this.scene().width,height:this.boundedHeight()},this.accessibility.fontScale(),{axes:this.showParallelAxes(),names:this.showParallelNames(),ticks:this.showParallelTicks()}));
@@ -471,7 +486,7 @@ export class NativeChart {
   protected readonly categoryLabelHeight=computed(()=>Math.min(80,(this.accessibility.fontScale()>1.5?18:32)*this.accessibility.fontScale()));
   protected readonly radialLabels=computed(()=>{
     const scene=this.ownedScene(),layout=this.dataLabelLayout(),force=layout!=='auto';
-    if(!this.showDataLabels()||!['pie','donut'].includes(scene.family)||(!force&&scene.observations.length>8))return[];
+    if(scene.space||!this.showDataLabels()||!['pie','donut'].includes(scene.family)||(!force&&scene.observations.length>8))return[];
     return scene.observations.filter(p=>force?p.hit?.type==='sector'&&(p.percentage??0)>0:(p.percentage??0)>=5).slice(0,forcedLabelLimit).map(p=>{
       const rgb=[1,3,5].map(i=>parseInt(p.color.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
       const luminance=rgb[0]!*.2126+rgb[1]!*.7152+rgb[2]!*.0722;
@@ -482,7 +497,7 @@ export class NativeChart {
     });
   });
   protected readonly boundedHeight=computed(()=>Math.max(180,Math.min(600,Number.isFinite(this.plotHeight())?this.plotHeight():260)));
-  protected readonly valueLabels=computed(()=>nativeValueLabels(this.ownedScene(),this.viewport()??{width:this.scene().width,height:this.boundedHeight()},value=>this.formatNumber()(value),{locale:this.locale(),points:this.showDataLabels(),stacks:this.showStackLabels(),fontScale:this.accessibility.fontScale(),left:this.scrollX(),visibleWidth:this.tooltipViewport().width,surfaceColor:this.dark()?'#101C2C':'#FFFFFF',layout:this.dataLabelLayout(),markerSize:this.showMarkers()?this.markerSize():0,pointFormatter:this.labelFormatters()?.dataLabel}));
+  protected readonly valueLabels=computed(()=>this.scene().space?[]:nativeValueLabels(this.ownedScene(),this.viewport()??{width:this.scene().width,height:this.boundedHeight()},value=>this.formatNumber()(value),{locale:this.locale(),points:this.showDataLabels(),stacks:this.showStackLabels(),fontScale:this.accessibility.fontScale(),left:this.scrollX(),visibleWidth:this.tooltipViewport().width,surfaceColor:this.dark()?'#101C2C':'#FFFFFF',layout:this.dataLabelLayout(),markerSize:this.showMarkers()?this.markerSize():0,pointFormatter:this.labelFormatters()?.dataLabel}));
   protected readonly plainAnnotations=computed(()=>(this.ownedScene().annotations??[]).filter(a=>!a.box&&!a.stackTotal));
   protected readonly proportionalWidthWarning=computed(()=>showVariwideSourceWarning(this.ownedScene()));
   protected readonly emptyState=computed(()=>chartEmptyState(this.ownedScene(),this.locale()));
@@ -527,8 +542,8 @@ export class NativeChart {
   protected readonly gridDrawing=computed(()=>this.renderActive()?this.gaugeParts()?sceneSvg(this.paintScene(),this.dark()?'#35465E':'#DFE5ED',this.viewport(),false,{layer:'series',seriesIds:this.gaugeParts()!.base}):sceneSvg(this.gridScene(),this.dark()?'#35465E':'#DFE5ED',this.viewport(),this.showGrid(),{layer:'grid',surfaceColor:this.dark()?'#101C2C':'#FFFFFF',parallelAxes:this.showParallelAxes(),parallelTicks:this.showParallelTicks()}):'');
   protected readonly gaugeOverlayDrawing=computed(()=>this.renderActive()?sceneSvg(this.paintScene(),this.dark()?'#35465E':'#DFE5ED',this.viewport(),false,{layer:'series',seriesIds:this.gaugeParts()?.overlay??[]}):'');
   protected readonly motionStyles=computed(()=>this.motion.styles(this.geometryScene(),this.viewport()??{width:this.geometryScene().width,height:this.boundedHeight()}));
-  protected readonly radialLayout=computed(()=>this.animationEnabled()&&!this.accessibility.reduceMotion()?radialEntrance(this.geometryScene(),this.viewport()??{width:this.geometryScene().width,height:this.boundedHeight()}):undefined);
-  protected readonly bubbleLayout=computed(()=>this.animationEnabled()&&!this.accessibility.reduceMotion()?bubbleEntrance(this.paintScene(),this.viewport()??{width:this.geometryScene().width,height:this.boundedHeight()}):undefined);
+  protected readonly radialLayout=computed(()=>!this.scene().space&&this.animationEnabled()&&!this.accessibility.reduceMotion()?radialEntrance(this.geometryScene(),this.viewport()??{width:this.geometryScene().width,height:this.boundedHeight()}):undefined);
+  protected readonly bubbleLayout=computed(()=>!this.scene().space&&this.animationEnabled()&&!this.accessibility.reduceMotion()?bubbleEntrance(this.paintScene(),this.viewport()??{width:this.geometryScene().width,height:this.boundedHeight()}):undefined);
   private readonly motionSignature=computed(()=>this.animationEnabled()&&!this.accessibility.reduceMotion()&&this.animationDuration()>0?sceneMotionSignature(this.ownedScene()):'');
   private readonly tooltipDensity=computed(()=>tooltipOccupancy(this.ownedScene(),this.viewport()??{width:300,height:this.boundedHeight()},this.tooltipViewport().width,this.scrollX()));
   protected readonly tooltipPosition=computed(()=>{
@@ -777,7 +792,7 @@ export class NativeChart {
       const replay=previousKey!==undefined&&key!==previousKey;
       previousKey=key;
       if(replay)untracked(()=>this.session?.clear());
-      const duration=this.animationDuration(),enabled=this.animationEnabled()&&!this.accessibility.reduceMotion()&&duration>0;
+      const duration=this.animationDuration(),enabled=!this.scene().space&&this.animationEnabled()&&!this.accessibility.reduceMotion()&&duration>0;
       const scene=untracked(this.ownedScene),prior=previousMotionScene,visibilityChanged=previousVisibility!==''&&visibility!==previousVisibility;
       previousMotionScene=scene;previousVisibility=visibility;
       this.clearPreviousDrawing();

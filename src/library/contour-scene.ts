@@ -17,7 +17,7 @@ export function ownContourSource(scene:NativeScene):Readonly<{contour?:PlanConto
   });
   const levels=c.levels.map((level,index)=>{if(!text(level.id)||!finite(level.value)||index>0&&level.value<=c.levels[index-1]!.value||c.levels.slice(0,index).some(other=>other.id===level.id))throw Error('Invalid contour threshold');return {id:level.id,value:level.value};});
   let missing=0;for(let row=0;row<c.rows-1;row++)for(let column=0;column<c.columns-1;column++){const i=row*c.columns+column;if([i,i+1,i+c.columns,i+c.columns+1].some(index=>samples[index]!.value===null))missing++;}
-  if(known!==c.knownSamples||missing!==c.missingCells||c.visibleSegments!==scene.observations.length||scene.observations.length>0&&c.emptyReason!==undefined)throw Error('Contour source count differs');
+  if(known!==c.knownSamples||missing!==c.missingCells||!scene.space&&(c.visibleSegments!==scene.observations.length||scene.observations.length>0&&c.emptyReason!==undefined))throw Error('Contour source count differs');
   return {contour:{...c,samples,levels}};
 }
 export function ownContourPoint(point:Observation,family:NativeScene['family']):Readonly<{contour?:PlanContourValue}>{
@@ -29,7 +29,8 @@ export function ownContourPoint(point:Observation,family:NativeScene['family']):
 export function validateContourScene(scene:NativeScene):void{
   if(scene.family!=='contour')return;
   const c=scene.contour!,levels=new Map(c.levels.map(level=>[level.id,level.value]));
-  if((scene.legend??scene.series).some(level=>!levels.has(level.id)))throw Error('Unknown contour legend threshold');
+  if((scene.legend??scene.series).some(level=>!levels.has(level.id)&&!(scene.space&&level.id===c.gridId)))throw Error('Unknown contour legend threshold');
+  if(scene.space)return;
   for(const point of scene.observations){
     const p=point.contour!;
     if(p.gridId!==c.gridId||levels.get(p.levelId)!==p.level||p.row>=c.rows-1||p.column>=c.columns-1)throw Error('Contour cell differs from source');
