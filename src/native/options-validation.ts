@@ -199,6 +199,9 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
     if(!coordinate||coordinate.type!=='linear'||coordinate.includeZero===true)return invalid('options.axes.'+axis+'.scale','Use a positive numeric source axis without includeZero. Category/time axes cannot use a logarithmic projection.');
   }
   const circular=family==='pie'||family==='donut'||family==='gauge',layout=options.layout;
+  if(layout&&['line','spline','arearange','areasplinerange','columnrange','mixed'].includes(family)&&
+    Object.entries(layout).some(([key,value])=>key!=='orientation'&&value!==undefined))
+    return invalid('options.layout','This chart supports layout.orientation only.');
   const stellarLayoutKeys=['centerRatio','holeRatio','centerLabel','centerDetail','bubbleRadii','ringCount'];
   if(layout&&Reflect.ownKeys(layout).some(key=>typeof key==='string'&&(family==='stellar'?!stellarLayoutKeys.includes(key):stellarLayoutKeys.includes(key))))return invalid('options.layout','Use only the layout options for this chart family.');
   if(family==='stellar'&&options.axes&&Reflect.ownKeys(options.axes).some(key=>key!=='grid'&&key!=='y'))return invalid('options.axes','Stellar supports radial grid and distance labels.');
