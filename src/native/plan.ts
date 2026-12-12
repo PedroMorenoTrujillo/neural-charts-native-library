@@ -96,7 +96,7 @@ export function planNativeChart(spec: PlanSpec, options: PlanOptions&{readonly s
   if(!descriptor||descriptor.get||descriptor.set||!isChartFamily(descriptor.value)||descriptor.value==='bar')return {status:'invalid',diagnostic:{code:'INVALID_CONFIG',reason:'UNSUPPORTED_NATIVE_FAMILY',path:'spec.family',message:'This chart family is not supported by the native renderer.'}};
   const ganttOptions:PlanGanttOptions|undefined=spec.family==='gantt'?options.gantt??{}:undefined;
   const {space,...calculation}=options;
-  if(space&&!supportsSpatialMode(spec.family,space.mode))return {status:'invalid',diagnostic:{code:'INVALID_CONFIG',reason:'UNSUPPORTED_SPATIAL_MODE',path:'options.space.mode',message:'This chart does not support the requested spatial mode.'}};
+  if(space&&(spec.family==='columnpyramid'||!supportsSpatialMode(spec.family,space.mode)))return {status:'invalid',diagnostic:{code:'INVALID_CONFIG',reason:'UNSUPPORTED_SPATIAL_MODE',path:'options.space.mode',message:'This chart does not support the requested spatial mode.'}};
   const result=planChart(spec,ganttOptions?{...calculation,gantt:ganttOptions}:calculation);
   if(result.status==='invalid')return result;
   const {viewport,parallel:parallelFrame,stellar:stellarFrame,...sourceFrame}=result.frame;

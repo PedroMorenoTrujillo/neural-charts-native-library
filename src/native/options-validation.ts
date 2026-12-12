@@ -188,7 +188,7 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
   const options=rawOptions as NativeChartOptions;
   const space=options.space;
   if(space){
-    if(!isChartFamily(family)||!supportsSpatialMode(family,space.mode))return invalid('options.space.mode','Choose a spatial mode supported by this chart.');
+    if(!isChartFamily(family)||family==='columnpyramid'||!supportsSpatialMode(family,space.mode))return invalid('options.space.mode','Choose a spatial mode supported by this chart.');
     if(options.viewport||options.tooltip?.content==='shared'||options.tooltip?.crosshair)return invalid('options.space','Use individual tooltips and camera controls for spatial charts.');
     if((space.depth!==undefined&&(space.depth<=0||space.depth>1))||(space.thickness!==undefined&&(space.thickness<=0||space.thickness>1)))return invalid('options.space','Use depth and thickness fractions greater than zero and up to one.');
     if(space.camera?.zoom!==undefined&&(space.camera.zoom<.6||space.camera.zoom>3))return invalid('options.space.camera.zoom','Use a camera zoom from 0.6 to 3.');
