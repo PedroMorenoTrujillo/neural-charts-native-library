@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.25
+
+- Update Charts Core to 0.3.2 for faster chart planning and improved 3D label placement.
+
 ## 0.1.0-beta.24
 
 - Align with Charts Core 0.3.0 and add optional 3D rendering for supported native charts.
