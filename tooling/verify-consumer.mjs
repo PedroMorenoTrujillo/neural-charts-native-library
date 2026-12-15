@@ -4,20 +4,24 @@ import {copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'no
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 
-const [archive, nativeArchive, angularVersion] = process.argv.slice(2);
-assert(archive, 'Usage: node tooling/verify-consumer.mjs CHARTS_ARCHIVE [NATIVE_ARCHIVE] [ANGULAR_VERSION]');
+const [archive, nativeArchive, angularVersion, frameworkVersion, svgVersion] = process.argv.slice(2);
+assert(archive, 'Usage: node tooling/verify-consumer.mjs CHARTS_ARCHIVE [NATIVE_ARCHIVE] [ANGULAR_VERSION] [ANGULAR_NATIVE_VERSION] [SVG_VERSION]');
 
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const workspaceLock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
 const charts = manifest.name;
 const native = '@neural-ui/native';
-const nativeVersion = '0.1.0-beta.17';
+const nativeVersion = '0.1.0-beta.24';
+if (svgVersion) assert(['15.15.4', '15.16.0'].includes(svgVersion), 'Use a supported react-native-svg version');
+if (frameworkVersion) assert.match(frameworkVersion, /^0\.(33|34)\.\d+$/, 'Use an exact supported Angular Native version');
 const root = mkdtempSync(join(tmpdir(), 'neural-charts-consumer-'));
 const writeJson = (name, value) => writeFileSync(join(root, name), JSON.stringify(value, null, 2) + '\n');
 try {
   const host = Object.fromEntries(
     [...Object.keys(manifest.peerDependencies), '@angular/compiler', 'react']
       .map(name => {
+        if (svgVersion && name === 'react-native-svg') return [name, svgVersion];
+        if (frameworkVersion && name.startsWith('@ng-native/')) return [name, frameworkVersion];
         const version = name.startsWith('@angular/') && angularVersion ? angularVersion : manifest.devDependencies[name];
         assert(version, 'Missing tested consumer dependency: ' + name);
         return [name, version];
