@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.26
+
+- Support Angular Native 0.34.x alongside 0.33.x. Keep all @ng-native packages on the same release.
+- Accept react-native-svg 15.16.0 for the prebuilt macOS host alongside 15.15.4 for mobile. Use Expo 58.1.2 and React Native 0.88.2 with Angular Native 0.34.0 on iOS.
+
 ## 0.1.0-beta.25
 
 - Update Charts Core to 0.3.2 for faster chart planning and improved 3D label placement.
