@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -56,10 +57,20 @@ jobs:
           assert.equal(installed.resolved, 'https://registry.npmjs.org/@neural-charts/core/-/core-' + core + '.tgz');
           assert.match(installed.integrity, /^sha512-[A-Za-z0-9+/]+={0,2}$/);
           NODE
+      - name: Restore only verified main packages for this SHA
+        id: restored
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/ci-proof.mjs restore
       - run: npm ci --ignore-scripts --no-audit --no-fund
+        if: steps.restored.outputs.reuse != 'true'
       - run: npm run verify
+        if: steps.restored.outputs.reuse != 'true'
       - run: node tooling/prepare-beta.mjs dist release
+        if: steps.restored.outputs.reuse != 'true'
       - run: node tooling/verify-consumer.mjs "release/archive/neural-charts-native-${GITHUB_REF_NAME#v}.tgz"
+        if: steps.restored.outputs.reuse != 'true'
       - name: Write archive digest
         working-directory: release/archive
         run: sha256sum "neural-charts-native-${GITHUB_REF_NAME#v}.tgz" > SHA256SUMS
