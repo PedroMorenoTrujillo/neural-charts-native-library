@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.27
+
+- Align the pinned Charts Core dependency with stable Core 1.0.0; no chart API or renderer changes.
+
 ## 0.1.0-beta.26
 
 - Support Angular Native 0.34.x alongside 0.33.x. Keep all @ng-native packages on the same release.
