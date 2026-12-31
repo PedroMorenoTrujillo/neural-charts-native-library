@@ -246,3 +246,38 @@ test('Native circular charts validate their projected frame without redefining t
     ...radial, radialSummary: { ...radial.radialSummary, missingCount: 1 },
   }), /Invalid radial denominator summary/);
 });
+
+for (const [label, data, settings, reason, path] of [
+  ['null options', measures, null, 'INVALID_CHART_OPTION', 'options'],
+  ['null data', null, options, 'INVALID_DATA_TYPE', 'data'],
+  ['incomplete mixed axes', {type:'mixed', series:[]}, {axes:{additionalY:[{id:'aux', visible:true}]}}, 'INVALID_CHART_OPTION', 'options.axes.additionalY'],
+]) {
+  test('NativeDataChart diagnoses and recovers from ' + label, t => {
+    const {chart, apply, errors} = fixture(t);
+    assert.equal(chart.scene().observations.length, 4);
+    apply(data, settings);
+    assert.equal(chart.scene(), null);
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0].code, 'INVALID_CONFIG');
+    assert.equal(errors[0].reason, reason);
+    assert.equal(errors[0].path, path);
+    assert.equal(chart.setViewport({x:[20,80]}), false);
+    apply(measures, options);
+    assert.equal(chart.diagnostic(), null);
+    assert.equal(chart.scene().observations.length, 4);
+    assert.equal(errors.length, 1);
+  });
+}
+
+test('NativeDataChart rejects a null viewport without resetting an existing zoom', t => {
+  const {chart, errors, windowEvents} = fixture(t);
+  const window = {x:[20,80], y:[5,90]};
+  assert.equal(chart.setViewport(window), true);
+  assert.equal(chart.setViewport(null), false);
+  assert.deepEqual(chart.viewportState().value, window);
+  assert.equal(windowEvents.length, 1);
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].path, 'viewport.value');
+  chart.resetViewport();
+  assert.deepEqual(chart.viewportState().value, {});
+});

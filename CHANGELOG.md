@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.28
+
+- Pin Charts Core 1.0.1 to preserve zoom when a null viewport is rejected and clarify invalid scatter, bubble and radar point diagnostics.
+- Report invalid data, null options and incomplete mixed-axis settings through planningError and recover when valid inputs return.
+
 ## 0.1.0-beta.27
 
 - Align the pinned Charts Core dependency with stable Core 1.0.0; no chart API or renderer changes.
