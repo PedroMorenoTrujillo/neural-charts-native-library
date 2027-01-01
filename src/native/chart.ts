@@ -1,3 +1,4 @@
+import {observationX} from './observation-x.js';
 import {dendrogramLabels} from './dendrogram-labels.js';
 import {controlAccessibilityState} from './control-accessibility.js';
 import {parallelLabels} from './parallel-labels.js';
@@ -137,7 +138,7 @@ import { CHART_INPUT_BRIDGE } from './input-bridge.ts';
           @if(scene().space||(cartesian()&&scene().family!=='pictorial'&&scene().family!=='heatmap')||scene().family==='dendrogram'||scene().family==='parallel'||scene().family==='radar'||scene().family==='polar'||point.stellar?.type==='bubble'||point.relationship?.type==='link'){@for(active of activeMarkerPoints();track active.id.seriesId){<view class="active-marker" testID="chart-active-marker" [style.left]="mapX(active.x)" [style.backgroundColor]="(scene().family==='line'||scene().family==='area'||scene().family==='areaspline'||scene().family==='spline'||scene().family==='mixed')?'transparent':dark()?'#17263A':'#FFFFFF'"
             [style.top]="mapY(active.y)" [style.borderWidth]="(scene().family==='line'||scene().family==='area'||scene().family==='areaspline'||scene().family==='spline'||scene().family==='mixed')?0:3" [style.borderColor]="active.color" pointerEvents="none">@if((scene().family==='line'||scene().family==='area'||scene().family==='areaspline'||scene().family==='spline'||scene().family==='mixed')){<ng-icon class="geometry" [svg]="activeMarkerSymbols().get(active.id.seriesId)!"/>}</view>}}
           @if(tooltipMode()==='floating' && !dockTooltip() && !pinned()){
-            <ng-template #floatingContent><nc-native-tooltip [family]="scene().family" [point]="point" [shared]="state().shared" [detailRows]="tooltipDetails()" [compactHeight]="tooltipHeight()" [unit]="scene().unit" [secondaryUnit]="scene().secondaryUnit??''" [xTitle]="xAxisTitle()" [locale]="locale()" [dark]="dark()" /></ng-template>
+            <ng-template #floatingContent><nc-native-tooltip [family]="scene().family" [point]="point" [shared]="state().shared" [detailRows]="tooltipDetails()" [compactHeight]="tooltipHeight()" [unit]="scene().unit" [secondaryUnit]="scene().secondaryUnit??''" [xTitle]="xAxisTitle()" [xReading]="formatX(point)" [locale]="locale()" [dark]="dark()" /></ng-template>
             @if(tooltipMotionStyles.native;as style){<view class="floating-tooltip" [style.left]="0" [style.top]="0" [style.width]="tooltipPosition().width" [collapsable]="false" [workletStyle]="style" pointerEvents="none"><ng-container [ngTemplateOutlet]="floatingContent"/></view>}
             @else if(tooltipMotionStyles.browser;as style){<view class="floating-tooltip" [style.left]="0" [style.top]="0" [style.width]="tooltipPosition().width" [animatedStyle]="style" pointerEvents="none"><ng-container [ngTemplateOutlet]="floatingContent"/></view>}
           }
@@ -183,7 +184,7 @@ import { CHART_INPUT_BRIDGE } from './input-bridge.ts';
       @if(scene().cartesianOrientation==='horizontal'&&secondaryYTicks();as ticks){<view class="x-axis" testID="chart-secondary-x-axis">@for(tick of ticks;track tick.y){<text class="x-tick" [style.color]="muted()" [style.width]="xTickWidthFor(tick.label)" [style.left]="xTickLeft(tick.y,xTickWidthFor(tick.label))">{{tick.label}}</text>}</view>}@else if(secondaryAxisVisible()&&secondaryYTicks();as ticks){<view class="secondary-y-axis" testID="chart-secondary-y-axis" [style.width]="valueAxisWidth()" [accessible]="false">@for(tick of ticks;track tick.y){<text class="secondary-y-tick" [numberOfLines]="axisLabelLayout()==='truncate'?1:undefined" [style.width]="axisLabelLayout()==='truncate'?valueAxisWidth()-12:undefined" [style.color]="muted()" [style.top]="mapY(tick.y)">{{tick.label}}</text>}</view>}
       @if(pinnedOverlay()){@if(state().active;as point){
         <view class="floating-tooltip" testID="chart-tooltip-details" [style.left]="(cartesian()&&showYAxis()?primaryAxisWidth():0)+8" [style.top]="8" [style.width]="pinnedWidth()">
-          <nc-native-tooltip [family]="scene().family" [point]="point" [shared]="state().shared" [detailRows]="tooltipDetails()" [pinned]="true" [allowScroll]="true" [maximumHeight]="pinnedBodyHeight()" [unit]="scene().unit" [secondaryUnit]="scene().secondaryUnit??''" [xTitle]="xAxisTitle()" [locale]="locale()" [dark]="dark()" (dismiss)="clear()" />
+          <nc-native-tooltip [family]="scene().family" [point]="point" [shared]="state().shared" [detailRows]="tooltipDetails()" [pinned]="true" [allowScroll]="true" [maximumHeight]="pinnedBodyHeight()" [unit]="scene().unit" [secondaryUnit]="scene().secondaryUnit??''" [xTitle]="xAxisTitle()" [xReading]="formatX(point)" [locale]="locale()" [dark]="dark()" (dismiss)="clear()" />
         </view>
       }}
     </view>
@@ -223,7 +224,7 @@ import { CHART_INPUT_BRIDGE } from './input-bridge.ts';
         @if(tooltipMode()==='docked' && tooltipTemplate();as template){
           <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="dockedTooltipContext() ?? null"/>
         }@else{
-        <nc-native-tooltip [family]="scene().family" [point]="point" [shared]="state().shared" [detailRows]="tooltipDetails()" [pinned]="pinned()" [allowScroll]="true" [unit]="scene().unit" [secondaryUnit]="scene().secondaryUnit??''" [xTitle]="xAxisTitle()" [locale]="locale()" [dark]="dark()" (dismiss)="clear()" />
+        <nc-native-tooltip [family]="scene().family" [point]="point" [shared]="state().shared" [detailRows]="tooltipDetails()" [pinned]="pinned()" [allowScroll]="true" [unit]="scene().unit" [secondaryUnit]="scene().secondaryUnit??''" [xTitle]="xAxisTitle()" [xReading]="formatX(point)" [locale]="locale()" [dark]="dark()" (dismiss)="clear()" />
         }
         <text class="detail-status" [style.color]="muted()">{{pinned()?(locale()==='en'?'Pinned · Unpin to explore':'Fijado · Desfija para explorar'):(locale()==='en'?(state().scrubbing?'Exploring':'Selected'):(state().scrubbing ? 'Explorando' : 'Seleccionado')) }}</text>
       } @else {
@@ -656,6 +657,10 @@ export class NativeChart {
     if(!this.inputBridge)return {text};
     return {...(this.session?.navigationRange??{min:0,max:0,now:0}),text};
   });
+  protected formatX(point: NonNullable<InteractionSnapshot['active']>): string {
+    return observationX(this.ownedScene(), point, this.formatNumber());
+  }
+
   private accessibilityValueText(state:InteractionSnapshot):string{
     const p=state.active,en=this.locale()==='en',format=this.formatNumber();
     const empty=this.emptyState();if(!p&&empty&&!this.emptyNodeWindow())return empty.title+'. '+empty.description;
@@ -666,7 +671,7 @@ export class NativeChart {
     return [p.label,this.scene().family==='heatmap'||p.seriesName===p.label||p.seriesName===this.scene().unit?'':p.seriesName,observationValue(p,this.scene().family,format,this.locale())+' '+observationUnit(p,this.scene().family,this.scene().unit,this.scene().secondaryUnit),
       ...(p.node&&p.node.directed!==false?[(en?'Incoming':'Entrantes')+': '+format(p.node.incoming),(en?'Outgoing':'Salientes')+': '+format(p.node.outgoing),(en?'Depth':'Profundidad')+': '+format(p.node.depth)]:[]),
       ...directionalDetails(p,format,this.locale(),this.ownedScene().unit,this.ownedScene().family,this.ownedScene().regression),
-      ...(p.xValue===undefined||p.interval||p.event?[]:[(this.xAxisTitle()||'X')+': '+format(p.xValue)]),
+      ...(p.xValue===undefined||p.interval||p.event?[]:[(this.xAxisTitle()||'X')+': '+this.formatX(p)]),
       ...(p.sizeValue===undefined?[]:[(en?'Size':'Tamaño')+': '+format(p.sizeValue)]),
       ...(p.percentage===undefined?[]:[format(p.percentage)+'%']),...(p.subtotal?[(en?'Subtotal':'Subtotal')+(p.incomplete?(en?' · incomplete known values':' · valores conocidos incompletos'):'')]:[])].filter(Boolean).join(', ');
   }

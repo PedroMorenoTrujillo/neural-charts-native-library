@@ -2,6 +2,8 @@
 
 ## 0.1.0-beta.28
 
+- Show UTC coordinates in temporal tooltips and accessibility readings while preserving numeric axes.
+- Reset the scrubbing state when a chart session is destroyed during a drag.
 - Pin Charts Core 1.0.1 to preserve zoom when a null viewport is rejected and clarify invalid scatter, bubble and radar point diagnostics.
 - Report invalid data, null options and incomplete mixed-axis settings through planningError and recover when valid inputs return.
 

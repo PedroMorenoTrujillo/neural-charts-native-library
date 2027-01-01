@@ -235,6 +235,7 @@ export class NativeChartSession {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.scrubbing = false;
     this.tiles?.destroy();
     this.mixedColumns?.clear();
     this.temporal?.destroy();

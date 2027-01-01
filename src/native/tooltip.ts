@@ -48,6 +48,7 @@ import {chartNumberFormatter,chartPercentageFormatter} from './number-format.ts'
 })
 export class NativeTooltip {
   private lastLayout:Readonly<{width:number;height:number}>|undefined;
+  readonly xReading=input<string>();
   readonly point=input.required<Observation>();
   readonly compactHeight=input<number|undefined>(undefined);
   readonly detailRows=input<readonly string[]|undefined>(undefined);
@@ -75,7 +76,7 @@ export class NativeTooltip {
   protected percentageValue(value:number):string{return this.percentageFormat()(value);}
   protected readonly size=computed(()=>this.formatter()(this.point().sizeValue??0));
   protected readonly details=computed(()=>this.detailRows()??directionalDetails(this.point(),this.formatter(),this.locale(),this.unit(),this.family()));
-  protected readonly xValue=computed(()=>this.formatter()(this.point().xValue??0));
+  protected readonly xValue=computed(()=>this.xReading()??this.formatter()(this.point().xValue??0));
   protected number(value:number):string{return this.formatter()(value);}
   constructor(){
     effect(onCleanup=>{
