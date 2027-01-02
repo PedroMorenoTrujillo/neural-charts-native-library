@@ -199,8 +199,19 @@ export function optionsDiagnostic(data:NativeChartData,rawOptions:unknown):Diagn
     if(options.appearance?.axisLabelLayout!==undefined&&chartCapabilities[family].axes!=='cartesian')return invalid('options.appearance.axisLabelLayout','This option applies to Cartesian axes.');
   }
   if(options.axes&&'additionalY' in options.axes&&options.axes.additionalY){
-    const source=data.type==='mixed'?data.axes.additionalY:undefined;
-    if(options.axes.additionalY.some(axis=>!source?.some(entry=>entry.id===axis.id)))return invalid('options.axes.additionalY','Use an existing mixed value axis ID.');
+    // A caller can replace the source before its axis settings. Do not
+    // dereference incomplete data or execute accessors before Core validates it.
+    const axes=family==='mixed'?Object.getOwnPropertyDescriptor(data,'axes')?.value:undefined;
+    const source=axes&&Object.getOwnPropertyDescriptor(axes,'additionalY')?.value;
+    const ids=new Set<string>();
+    if(Array.isArray(source)&&source.length<=4){
+      for(let index=0;index<source.length;index++){
+        const entry=Object.getOwnPropertyDescriptor(source,index)?.value;
+        const id=entry&&Object.getOwnPropertyDescriptor(entry,'id')?.value;
+        if(typeof id==='string')ids.add(id);
+      }
+    }
+    if(options.axes.additionalY.some(axis=>!ids.has(axis.id)))return invalid('options.axes.additionalY','Use an existing mixed value axis ID.');
   }
   for(const axis of ['x','y'] as const){
     const settings=options.axes?.[axis],scale=settings&&'scale' in settings?settings.scale:undefined;if(scale===undefined)continue;
